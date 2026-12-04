@@ -1,0 +1,97 @@
+VÉRIFICATEUR DE FICHE DE PAIE — application Android hors ligne
+==============================================================
+
+Ce dossier est le projet complet de l'application Android. Une fois
+compilé, il donne un fichier .apk à installer sur le téléphone.
+
+L'application ne dépend d'aucun site :
+  - la page de contrôle et les barèmes 2026 sont intégrés à l'APK ;
+  - la lecture des photos se fait sur le téléphone avec ML Kit de Google,
+    dont le modèle de lecture est intégré à l'APK ;
+  - l'application n'a pas la permission Internet : elle ne peut rien
+    envoyer, ni photo ni chiffre. Les photos prises sont effacées après
+    lecture.
+
+
+OBTENIR LE FICHIER .APK — deux façons
+-------------------------------------
+
+A. Sans rien installer : compilation automatique par GitHub (gratuit)
+   1. Créez un compte sur github.com si vous n'en avez pas.
+   2. Créez un nouveau dépôt (bouton « New »), privé si vous voulez.
+   3. Décompressez l'archive. Dans le dépôt, « Add file » puis
+      « Upload files » : glissez TOUT le contenu du dossier
+      « VerificateurPaie », y compris les dossiers « .github » et
+      « gradle ». Validez avec « Commit changes ».
+      Attention : le dossier « .github » est caché sur certains
+      ordinateurs. Sur Mac, Cmd + Maj + . pour l'afficher ; sous
+      Windows, Affichage > Éléments masqués.
+   4. Onglet « Actions » : la tâche « Construire l'APK » démarre seule
+      (environ 5 minutes). Si elle ne démarre pas, choisissez-la à
+      gauche, puis « Run workflow ».
+   5. Une fois la coche verte affichée, ouvrez la tâche ; en bas,
+      section « Artifacts », téléchargez « VerificateurPaie-apk ».
+      Le fichier .zip contient app-release.apk.
+
+B. Avec Android Studio (sur ordinateur)
+   1. Installez Android Studio (developer.android.com/studio).
+   2. « Open » et choisissez le dossier « VerificateurPaie ».
+      Attendez la fin de la synchronisation (barre en bas).
+   3. Menu Build > Generate App Bundles or APKs > Generate APKs.
+   4. Cliquez « locate » : le fichier est dans
+      app/build/outputs/apk/debug/app-debug.apk
+
+
+INSTALLER SUR LE TÉLÉPHONE
+--------------------------
+  1. Copiez le fichier .apk sur le téléphone (câble USB, e-mail à
+     vous-même, Google Drive…).
+  2. Touchez le fichier. Android demande d'autoriser l'installation
+     depuis cette source (Fichiers, Chrome, Gmail…) : acceptez.
+  3. Si Play Protect affiche un avertissement « application inconnue »,
+     choisissez « Plus de détails » puis « Installer quand même ».
+     C'est normal pour une application qui ne vient pas du Play Store.
+
+Android 7 ou plus récent est nécessaire.
+
+
+UTILISATION
+-----------
+  1. « Prendre une photo » ou « Choisir des photos ».
+     Bulletin à plat, bien éclairé, sans ombre, cadré bord à bord.
+     Un bulletin long se prend en deux photos (haut, puis bas) :
+     la seconde s'ajoute à la première.
+  2. Les champs lus s'affichent en bleu : vérifiez-les et corrigez ce
+     qui est mal lu.
+  3. Lisez le contrôle : alertes, cotisations ligne par ligne, calculs
+     du bulletin, points à vérifier à la main.
+  « Tout effacer » pour passer à un autre bulletin.
+
+Une alerte peut venir d'un chiffre mal lu : comparez toujours avec le
+bulletin papier avant d'en parler à l'employeur.
+
+
+CE QUI EST CONTRÔLÉ (barèmes 2026)
+----------------------------------
+  - SMIC du mois : 12,02 €/h (janvier-mai), 12,31 €/h (juin-novembre),
+    12,51 €/h (depuis le 1er décembre 2026).
+  - Chaque cotisation salariale : taux légal, base de calcul, montant.
+  - Les calculs du bulletin : brut, total des cotisations, net avant
+    impôt, net imposable, impôt prélevé, net payé.
+  - Métallurgie (IDCC 3248) : minimum de la classe (SMH 2026) et prime
+    d'ancienneté (valeur du point du Loiret : 6,23 €).
+
+Outil indicatif. Ne sont pas recalculés la réduction de cotisations sur
+heures supplémentaires, les taux particuliers (apprentis, expatriés) et
+les accords d'entreprise. Les barèmes changent chaque année : l'APK
+devra être mis à jour en 2027.
+
+
+POUR LES DÉVELOPPEURS
+---------------------
+  app/src/main/assets/index.html   page de contrôle (moteur d'analyse)
+  app/src/main/java/.../MainActivity.java   WebView, photo, ML Kit
+  Android Gradle Plugin 8.9.1, Gradle 8.14.3, JDK 17,
+  compileSdk/targetSdk 35, minSdk 24, ML Kit text-recognition 16.0.1.
+  La version « release » est signée avec la clé de débogage : elle
+  s'installe directement mais n'est pas publiable sur le Play Store.

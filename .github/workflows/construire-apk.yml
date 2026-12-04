@@ -1,0 +1,40 @@
+# Construit l'APK automatiquement sur GitHub, sans rien installer sur votre ordinateur.
+# Le fichier est publié dans « Releases » : téléchargeable directement depuis le téléphone.
+name: Construire l'APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Compiler
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk VerificateurPaie.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VerificateurPaie-apk
+          path: VerificateurPaie.apk
+
+      - name: Publier dans Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Vérificateur de fiche de paie (version ${{ github.run_number }})
+          body: Touchez VerificateurPaie.apk depuis le téléphone pour le télécharger, puis installez-le.
+          files: VerificateurPaie.apk

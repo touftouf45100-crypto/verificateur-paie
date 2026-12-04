@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'">
+<style>:root{color-scheme:light}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Vérificateur de fiche de paie</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout : étapes 1 (texte) et 2 (valeurs lues) à gauche, étape 3 (contrôle) à droite ; une colonne sur téléphone */
+:root{
+  --bg:#eef1f4; --paper:#ffffff; --ink:#17212b; --muted:#5b6876; --line:#d5dbe2;
+  --accent:#1f4fd1; --accent-soft:#e3eafc;
+  --ok:#14794a; --ok-soft:#e1f3e9; --warn:#9a5b00; --warn-soft:#fbf0db; --bad:#b42318; --bad-soft:#fde7e5;
+  --f-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141a; --paper:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2c3743;
+  --accent:#7ea2ff; --accent-soft:#1d2a4a;
+  --ok:#5fd39a; --ok-soft:#143326; --warn:#f0b452; --warn-soft:#3a2b10; --bad:#ff8a80; --bad-soft:#3d1a18; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --paper:#18202a; --ink:#e6ebf0; --muted:#9aa7b4; --line:#2c3743;
+  --accent:#7ea2ff; --accent-soft:#1d2a4a;
+  --ok:#5fd39a; --ok-soft:#143326; --warn:#f0b452; --warn-soft:#3a2b10; --bad:#ff8a80; --bad-soft:#3d1a18; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-display);font-weight:800;font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:64ch;margin:0}
+.privacy{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:4px 12px;width:fit-content}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.col{display:grid;gap:20px;align-content:start;min-width:0}
+@media (min-width:960px){.grid{grid-template-columns:minmax(0,440px) minmax(0,1fr)}.results{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);align-self:start;max-height:calc(100vh - 32px);overflow:auto}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px;min-width:0}
+h2{font-family:var(--f-display);font-weight:700;font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:10px}
+.step{font:600 12px var(--f-mono);display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--paper);flex:none}
+h3{font-family:var(--f-display);font-weight:700;font-size:13px;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500}
+label small{font-weight:400;color:var(--muted)}
+input[type=text],select,textarea{font:500 16px var(--f-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;width:100%;min-width:0}
+textarea{font-size:13px;line-height:1.45;min-height:190px;resize:vertical;font-weight:400}
+input[type=text]:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+input.from-text,select.from-text{border-color:var(--accent);background:var(--accent-soft)}
+.unit{position:relative}.unit input{padding-right:38px}.unit span{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font:13px var(--f-mono);pointer-events:none}
+.check{flex-direction:row;align-items:center;gap:10px;font-weight:500}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{font:600 14px var(--f-body);border-radius:6px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:12px;padding:8px 10px;border-radius:6px;margin:0 0 12px}
+.note.sample{color:var(--warn);background:var(--warn-soft)}
+.tip{font-size:13px;color:var(--muted);margin:0 0 10px}
+.tip b{color:var(--ink);font-weight:600}
+.status{font-size:13px;margin:12px 0 0;padding:8px 10px;border-radius:6px;background:var(--accent-soft)}
+.status:empty{display:none}
+details{margin-top:12px;border:1px solid var(--line);border-radius:8px}
+summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13px}
+details .tablebox{border:0;border-top:1px solid var(--line);border-radius:0 0 8px 8px}
+.subbox{display:grid;gap:12px;padding:12px;border:1px dashed var(--line);border-radius:8px}
+.btn{display:inline-flex;align-items:center;font:600 14px var(--f-body);border-radius:6px;padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--paper)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.vh:focus-visible+label,.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+button.wide{width:100%;margin-top:12px;padding:12px}
+.thumbs{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.thumbs:empty{display:none}
+.thumbs li{display:grid;gap:6px;min-width:0}
+.thumbs .frame{aspect-ratio:3/4;max-width:100%;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg);display:grid;place-items:center}
+.thumbs img{width:100%;height:100%;object-fit:contain;transition:transform .2s}
+.thumbs .tools{display:flex;gap:6px}
+.thumbs .tools button{flex:1;padding:5px 0;font-size:12px}
+.progress{margin-top:12px}
+.progress .bar{height:8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.progress .bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.progress p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.tip.or{text-align:center;margin:14px 0 6px;font-weight:600;text-transform:uppercase;font-size:11px;letter-spacing:.08em}
+.err{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.thumbs img,.progress .bar span{transition:none}}
+.hint{margin:0;font-size:12px;color:var(--muted)}
+/* résultats */
+.score{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{font:600 12px var(--f-mono);padding:4px 10px;border-radius:999px}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.verdicts{display:grid;gap:8px;margin-bottom:6px}
+.v{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:10px 12px;border-radius:8px;border-left:4px solid}
+.v .pill,.tag{font:600 11px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.v .pill{margin-top:2px}
+.v strong{display:block;font-weight:600}
+.v p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.v.ok{background:var(--ok-soft);border-color:var(--ok)}.v.ok .pill,.tag.ok{background:var(--ok);color:var(--paper)}
+.v.warn{background:var(--warn-soft);border-color:var(--warn)}.v.warn .pill,.tag.warn{background:var(--warn);color:var(--paper)}
+.v.bad{background:var(--bad-soft);border-color:var(--bad)}.v.bad .pill,.tag.bad{background:var(--bad);color:var(--paper)}
+.v.info{background:var(--accent-soft);border-color:var(--accent)}.v.info .pill,.tag.info{background:var(--accent);color:var(--paper)}
+.tag.mute{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:480px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{font:600 11px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg)}
+td.num{font-family:var(--f-mono);white-space:nowrap}
+td .why{display:block;font-size:12px;color:var(--muted);margin-top:2px;max-width:46ch}
+td.src{font-family:var(--f-mono);font-size:12px;color:var(--muted);max-width:30ch;overflow-wrap:anywhere}
+tr.sub td{font-weight:600;background:var(--bg)}
+tr.grp td{font:600 11px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);background:var(--paper);padding-top:12px}
+tbody tr:last-child td{border-bottom:0}
+.ecart-ok{color:var(--ok)}.ecart-warn{color:var(--warn)}.ecart-bad{color:var(--bad)}
+.todo{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.todo label{flex-direction:row;align-items:flex-start;gap:10px;font-weight:400;font-size:14px}
+.todo input{margin-top:3px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.todo input:checked+span{color:var(--muted);text-decoration:line-through}
+.limits{font-size:13px;color:var(--muted);margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+.limits a{color:var(--accent)}
+.baremes{font:12px var(--f-mono);color:var(--muted)}
+@media (max-width:420px){.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Barèmes 2026 · salarié du privé · métallurgie</span>
+    <h1>Vérificateur de fiche de paie</h1>
+    <p class="lede">Collez le texte de votre bulletin. L'outil reconnaît chaque ligne, vous laisse corriger ce qu'il a lu, puis contrôle les taux, les assiettes et chaque calcul.</p>
+    <span class="privacy">● Analyse faite sur votre appareil. Rien n'est envoyé.</span>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="t1">
+        <h2 id="t1"><span class="step">1</span>Texte du bulletin</h2>
+        <p class="note sample" id="sampleNote">Exemple fictif : bulletin de métallurgie du Loiret avec deux erreurs volontaires. Effacez-le et collez le vôtre.</p>
+        <div class="photo" id="photoBox" hidden>
+          <div class="actions" style="margin-top:0">
+            <label class="btn primary" for="cam">Prendre une photo</label>
+            <input type="file" id="cam" accept="image/*" capture="environment" class="vh">
+            <label class="btn" for="gal">Choisir des photos</label>
+            <input type="file" id="gal" accept="image/*" multiple class="vh">
+          </div>
+          <ul class="thumbs" id="thumbs"></ul>
+          <button type="button" class="primary wide" id="ocrBtn" hidden>Lire les photos</button>
+          <div class="progress" id="prog" hidden><div class="bar"><span id="progBar"></span></div><p id="progTxt"></p></div>
+          <p class="tip"><b>Pour une bonne lecture :</b> bulletin à plat, bien éclairé, sans ombre ni reflet, cadré bord à bord. Si le bulletin est long, prenez-le en deux photos (haut, puis bas).</p>
+          <p class="tip or">ou collez le texte</p>
+        </div>
+        <p class="tip" id="liveTextTip"><b>Depuis une photo :</b> sur iPhone, ouvrez la photo, touchez l'icône Texte en direct, puis Tout sélectionner et Copier ; la lecture se fait sur le téléphone. Sur Android, Google Lens fait de même, mais peut envoyer l'image à Google. L'application installée lit directement les photos.</p>
+        <label for="raw" class="hint">Une ligne du bulletin par ligne de texte, montants compris.</label>
+        <textarea id="raw" spellcheck="false" placeholder="Collez ici le texte de votre fiche de paie…"></textarea>
+        <div class="actions">
+          <button type="button" class="primary" id="analyse">Analyser le texte</button>
+          <button type="button" id="exemple">Recharger l'exemple</button>
+          <button type="button" id="reset">Tout effacer</button>
+        </div>
+        <p class="status" id="status"></p>
+        <details id="readBox" hidden>
+          <summary>Détail de la lecture</summary>
+          <div class="tablebox"><table>
+            <thead><tr><th>Ligne lue</th><th>Reconnue comme</th><th>Valeur retenue</th></tr></thead>
+            <tbody id="readLines"></tbody>
+          </table></div>
+        </details>
+      </section>
+
+      <form class="panel" id="f" autocomplete="off" aria-labelledby="t2">
+        <h2 id="t2"><span class="step">2</span>Valeurs à vérifier</h2>
+        <p class="hint" style="margin-bottom:12px">Les champs en bleu viennent du texte. Corrigez-les si une valeur est mal lue : le contrôle se met à jour.</p>
+        <fieldset>
+          <div class="row2">
+            <label>Mois de paie<select id="mois"></select></label>
+            <label>Statut<select id="statut"><option value="nc">Non-cadre</option><option value="c">Cadre</option></select></label>
+          </div>
+          <label class="check"><input type="checkbox" id="alsace"> Alsace-Moselle (régime local, +1,30 %)</label>
+        </fieldset>
+
+        <h3>Convention collective</h3>
+        <fieldset>
+          <label>Convention<select id="ccn"><option value="">Non renseignée</option><option value="metal">Métallurgie (IDCC 3248)</option></select></label>
+          <div class="subbox" id="metalBox" hidden>
+            <div class="row2">
+              <label>Classe d'emploi<select id="classe"></select></label>
+              <label>Temps de travail<select id="regime"><option value="0">Horaire (35 h)</option><option value="15">Forfait +15 %</option><option value="30">Forfait +30 %</option></select></label>
+            </div>
+            <div class="row2">
+              <label>Territoire<select id="territoire"><option value="loiret">Loiret</option><option value="autre">Autre territoire</option></select></label>
+              <label>Valeur du point<div class="unit"><input type="text" inputmode="decimal" id="point"><span>€</span></div></label>
+            </div>
+            <label>Ancienneté dans l'entreprise<div class="unit"><input type="text" inputmode="decimal" id="anc"><span>ans</span></div></label>
+            <p class="hint" id="metalHint"></p>
+          </div>
+        </fieldset>
+
+        <h3>Salaire brut</h3>
+        <fieldset>
+          <div class="row2">
+            <label>Taux horaire brut<div class="unit"><input type="text" inputmode="decimal" id="taux"><span>€/h</span></div></label>
+            <label>Heures payées<div class="unit"><input type="text" inputmode="decimal" id="heures"><span>h</span></div></label>
+          </div>
+          <div class="row2">
+            <label>Prime d'ancienneté<div class="unit"><input type="text" inputmode="decimal" id="primeAncLu"><span>€</span></div></label>
+            <label>Heures sup. (montant)<div class="unit"><input type="text" inputmode="decimal" id="hsMontant"><span>€</span></div></label>
+          </div>
+          <label>Autres éléments bruts <small>Primes, 13e mois, moins les absences</small><div class="unit"><input type="text" inputmode="decimal" id="primes"><span>€</span></div></label>
+          <label>Salaire brut lu sur la fiche<div class="unit"><input type="text" inputmode="decimal" id="brutLu"><span>€</span></div></label>
+        </fieldset>
+
+        <h3>Retenues et nets lus</h3>
+        <fieldset>
+          <div class="row2">
+            <label>Mutuelle, prévoyance <small>part salariale</small><div class="unit"><input type="text" inputmode="decimal" id="mutuelle"><span>€</span></div></label>
+            <label>Mutuelle, prévoyance <small>part employeur</small><div class="unit"><input type="text" inputmode="decimal" id="mutuellePat"><span>€</span></div></label>
+          </div>
+          <div class="row2">
+            <label>Total des cotisations<div class="unit"><input type="text" inputmode="decimal" id="totalCotLu"><span>€</span></div></label>
+            <label>Net avant impôt<div class="unit"><input type="text" inputmode="decimal" id="netAvantLu"><span>€</span></div></label>
+          </div>
+          <div class="row2">
+            <label>Net imposable<div class="unit"><input type="text" inputmode="decimal" id="netImposableLu"><span>€</span></div></label>
+            <label>Taux prélèvement source<div class="unit"><input type="text" inputmode="decimal" id="tauxPas"><span>%</span></div></label>
+          </div>
+          <div class="row2">
+            <label>Impôt prélevé<div class="unit"><input type="text" inputmode="decimal" id="pasLu"><span>€</span></div></label>
+            <label>Après le net <small>+ remboursements, − titres-restaurant</small><div class="unit"><input type="text" inputmode="decimal" id="apresNet"><span>€</span></div></label>
+          </div>
+          <label>Net payé<div class="unit"><input type="text" inputmode="decimal" id="netPayerLu"><span>€</span></div></label>
+        </fieldset>
+      </form>
+    </div>
+
+    <section class="panel results" aria-live="polite" aria-labelledby="t3">
+      <h2 id="t3"><span class="step">3</span>Contrôle</h2>
+      <div class="score" id="score"></div>
+      <div class="verdicts" id="verdicts"></div>
+
+      <div id="lineBox" hidden>
+        <h3>Cotisations, ligne par ligne</h3>
+        <div class="tablebox"><table style="min-width:560px">
+          <thead><tr><th>Ligne du bulletin</th><th>Assiette</th><th>Taux</th><th>Montant</th><th>État</th></tr></thead>
+          <tbody id="lineChecks"></tbody>
+        </table></div>
+      </div>
+
+      <h3>Calculs du bulletin</h3>
+      <div class="tablebox"><table>
+        <thead><tr><th>Montant</th><th>Attendu</th><th>Lu</th><th>Écart</th></tr></thead>
+        <tbody id="compare"></tbody>
+      </table></div>
+
+      <h3>Cotisations salariales attendues</h3>
+      <div class="tablebox"><table>
+        <thead><tr><th>Rubrique</th><th>Assiette</th><th>Taux</th><th>Retenue</th></tr></thead>
+        <tbody id="lines"></tbody>
+      </table></div>
+
+      <h3>À vérifier à la main</h3>
+      <ul class="todo" id="todo"></ul>
+
+      <div class="limits">
+        <p><strong>Outil indicatif.</strong> Il ne recalcule pas la réduction de cotisations sur heures supplémentaires, les taux spécifiques (apprentis, temps partiel surcotisé, expatriés) ni les accords d'entreprise. La lecture du texte peut se tromper : vérifiez l'étape 2. Confrontez les barèmes à <a href="https://www.urssaf.fr" target="_blank" rel="noopener">urssaf.fr</a> et, en cas de doute, demandez une explication au service paie.</p>
+        <p class="baremes" id="baremes"></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // ================= Barèmes 2026 =================
+  const PMSS = 4005, HEURES_TP = 151.67;
+  const SMIC = m => m>=11 ? {taux:12.51,label:"12,51 €/h (depuis le 1er décembre 2026)"}
+                  : m>=5  ? {taux:12.31,label:"12,31 €/h (juin à novembre 2026)"}
+                  :         {taux:12.02,label:"12,02 €/h (janvier à mai 2026)"};
+  // Métallurgie IDCC 3248 : SMH annuels base 35 h (avenant du 20 février 2026) ; taux de prime d'ancienneté classes 1 à 10
+  const CLASSES = [["A1",21980,1.45],["A2",22100,1.6],["B3",22710,1.75],["B4",23620,1.95],["C5",24510,2.2],["C6",25780,2.45],["D7",26680,2.6],["D8",28700,2.9],["E9",30760,3.3],["E10",33970,3.8],
+    ["F11",35200,null],["F12",37000,null],["G13",40350,null],["G14",44250,null],["H15",47380,null],["H16",52370,null],["I17",59720,null],["I18",68450,null]];
+  const POINTS = {loiret:{v:6.23,from:5,label:"Loiret : 6,23 € depuis le 1er juin 2026 (accord du 26 mai 2026)"}};
+  const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+  const LABEL = {vp:"Vieillesse plafonnée",vd:"Vieillesse déplafonnée",am:"Maladie Alsace-Moselle",aa:"Retraite complémentaire",ceg:"CEG",cet:"CET",apec:"APEC",
+    csgd:"CSG déductible",csgnd:"CSG non déductible",crds:"CRDS",mut:"Mutuelle / prévoyance",pat:"Part patronale (ignorée)",base:"Salaire de base",anc:"Prime d'ancienneté",
+    hs:"Heures supplémentaires",prime:"Élément de brut",absence:"Absence (déduite)",brut:"Salaire brut",totalCot:"Total des cotisations",netAvant:"Net avant impôt",
+    netImposable:"Net imposable",pas:"Impôt prélevé à la source",netPayer:"Net payé",after:"Après le net",reduc:"Réduction / exonération",header:"En-tête",skip:"Information"};
+
+  // ================= Outils =================
+  const $ = id => document.getElementById(id);
+  const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[\u2019`]/g,"'").toLowerCase().replace(/\s+/g," ").trim();
+  const num = s => { if(s==null) return null; s=String(s).replace(/[\s\u00a0\u202f€%]/g,"").replace(",","."); if(s===""||s==="-"||s==="+") return null; const n=parseFloat(s); return isFinite(n)?n:null; };
+  const r2 = n => Math.round(n*100 + (n>=0?1e-6:-1e-6))/100;
+  const eur = n => n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+  const pct = n => n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:3})+" %";
+  const fr = (n,d=2) => n.toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:4}).replace(/\u202f/g," ");
+  const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  // Nombres au format français : « 2 123,65 », « 6,90 », « 2123.65 ».
+  // Une photo perd souvent la virgule (« 212365 ») : un entier de 3 chiffres ou plus reçoit plusieurs lectures
+  // possibles (centimes, 4 décimales, entier) ; la première est retenue par défaut, le calcul base × taux tranche ensuite.
+  function numbers(line){
+    const clean = line.replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/g," ").replace(/[\u00a0\u202f]/g," ");
+    const re = /-?\d{1,3}(?:[ .]\d{3})+(?:,\d+|\.\d{1,2}(?!\d))?(?!\d)|-?\d+(?:[,.]\d+)?/g;
+    const out = [], cands = []; let m;
+    while((m = re.exec(clean))){
+      const t = m[0].replace("-",""); let v, c;
+      if(t.includes(",")) v = parseFloat(t.replace(/[ .]/g,"").replace(",","."));
+      else if(/ \d{3}\.\d{1,2}$/.test(t)) v = parseFloat(t.replace(/ /g,""));   // « 2 118.89 »
+      else if(/^\d{1,3}(?:[ .]\d{3})+$/.test(t)) v = parseFloat(t.replace(/[ .]/g,""));
+      else if(/^\d+\.\d+$/.test(t)) v = parseFloat(t);
+      else { const i = parseInt(t,10); if(t.length>=3){ v = i/100; c = [i/100, i/10000, i]; } else v = i; }
+      if(isFinite(v)){ out.push(v); cands.push(c || [v]); }
+    }
+    out.c = cands;
+    return out;
+  }
+  // Cherche base × taux / 100 = montant (ou a × b = c si pct = false), en essayant toutes les lectures possibles
+  function triple(n, pct=true, from=0){
+    const C = n.c || n.map(x=>[x]);
+    for(let i=from;i<C.length;i++) for(let j=i+1;j<C.length;j++) for(let k=j+1;k<C.length;k++)
+      for(const a of C[i]) for(const b of C[j]){
+        if(pct && !(b>0 && b<30)) continue;
+        for(const c of C[k]){
+          if(!c) continue;
+          const p = pct ? a*b/100 : a*b;
+          if(Math.abs(p-c) <= 0.011) return {i,j,k,base:a,rate:b,amt:c};
+        }
+      }
+    return null;
+  }
+  // Corrige les confusions de lecture courantes sur une photo
+  function ocrClean(text){
+    return text
+      .replace(/[|“”"#*_~]/g," ")
+      .replace(/(\d)\s+(\d)(?=\/\d{4})/g,"$1$2")              // « 01/1 2/2026 »
+      .replace(/\b(\d{2})(\d{2})\/(\d{4})\b/g,"$1/$2/$3")      // « 0209/2020 »
+      .replace(/(\d)[oO](?=[\d,.])/g,"$10").replace(/(\d)[oO](?=[\d,.])/g,"$10")
+      .replace(/(\d)[lI](?=[\d,.])/g,"$11").replace(/(\d)[sS](?=\d)/g,"$15")
+      .replace(/(\d) ([,.])(\d{2})\b/g,"$1$2$3")               // « 2 123 ,65 »
+      .replace(/[ \t]+$/gm,"");
+  }
+
+  // ================= Règles de reconnaissance (texte sans accents, minuscules ; la première qui correspond gagne) =================
+  const RULES = [
+    {k:"header", re:/idcc|convention collective|siret|siren|urssaf|code ape|\bnaf\b|matricule|n.? ?(de )?securite sociale|classification|coefficient|^periode|periode du|date d.?(entree|paiement|anciennete)|statut\s*:|^statut|^salarie\s*:|^emploi|bulletin de (paie|salaire)|^\d{5}\s|\b\d{5} [a-z]|cumul/},
+    {k:"skip", re:/^dont |cout (global|total)|total (verse|charges|cotisations) .{0,20}employeur|total patronal|allegement|net social|montant net social/},
+    {k:"csgnd", re:/csg.{0,30}non.?deduct|csg\s*\/\s*crds|crds\s*\/\s*csg/},
+    {k:"csgd", re:/csg.{0,30}deduct/},
+    {k:"crds", re:/crds/},
+    {k:"netAvant", re:/net.{0,25}avant (imp.t|ir\b|pas\b|prelevement)/},
+    {k:"netImposable", re:/net (imposable|fiscal)/},
+    {k:"pas", re:/imp.t sur le revenu|prelevement a la source|\bpas\b|retenue a la source/},
+    {k:"netPayer", re:/net (paye|a payer|verse|percu)/},
+    {k:"totalCot", re:/total (des )?(cotisations|retenues)/},
+    {k:"brut", re:/(salaire|total|remuneration)\s+brut|^brut\b/},
+    {k:"base", re:/sa\w{0,4}re de b\w*|appointements|salaire mensuel|^base mensuelle/},
+    {k:"anc", re:/prime.{0,6}anciennete/},
+    {k:"hs", re:/heures? sup|h\.? ?sup|\bhs\b|heures majorees/},
+    {k:"absence", re:/absence|conge sans solde|jours? non travailles|entree.?sortie|retenue (pour )?absence/},
+    {k:"after", re:/titres?.?resta\w*|tickets?.?resto|acompte|avance sur salaire|\bavance\b|saisie|opposition|transport|navigo|abonnement|indemnite(s)? km|kilometrique|frais professionnels|remboursement/},
+    {k:"reduc", re:/reduction.{0,30}(cotisations|heures)|exoneration/},
+    {k:"am", re:/alsace|moselle|regime local/},
+    {k:"vd", re:/de\w?plafonn/},
+    {k:"vp", re:/plafonn/},
+    {k:"ceg", re:/\bceg\b|equilibre general/},
+    {k:"cet", re:/\bcet\b|equilibre technique/},
+    {k:"apec", re:/apec/},
+    {k:"aa", re:/agirc|arrco|retraite complementaire|complementaire\s*(retraite\s*)?(t|tr|tranche)\b|complementaire\s*(t|tr|tranche)\s*\.?\d/},
+    {k:"pat", re:/securite sociale.{0,5}maladie|^maladie|accidents? .{0,3} travail|maladies prof|famille|allocations familiales|chomage|autres contributions|fnal|solidarite|formation prof|versement (mobilite|transport)|taxe|apprentissage|dialogue social|\bags\b|forfait social|contribution patronale|cotisations statutaires/},
+    {k:"mut", re:/mutuelle|complementaire sante|frais de sante|prevoyance|incapacite|deces|\bsante\b/},
+    {k:"prime", re:/^prime|gratification|13e mois|treizieme|bonus|astreinte|indemnite de (conges|panier|equipe)/},
+  ];
+  // Une photo confond souvent « l » et « i » : les règles comparent une forme où « l » devient « i » des deux côtés
+  const toI = s => s.replace(/[l!]/g,"i");
+  RULES.forEach(r=>{ r.reI = new RegExp(toI(r.re.source)); });
+  const COT_KEYS = ["vp","vd","am","aa","ceg","cet","apec","csgd","csgnd","crds"];
+
+  // ================= Moteur d'analyse =================
+  function analyse(text){
+    const res = {lines:[], h:{}, v:{}, cot:[]};
+    text = ocrClean(text);
+    const raw = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    const N = norm(text);
+
+    // En-tête
+    let m;
+    if((m = N.match(/(?:periode|du)\D{0,15}(\d{1,2})\/(\d{1,2})\/(\d{4})/))) { res.h.mois = +m[2]-1; res.h.annee = +m[3]; res.h.fin = (()=>{const all=[...N.matchAll(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g)].filter(x=>x.index>m.index); const e=all[1]||all[0]; return e? new Date(+e[3],+e[2]-1,+e[1]) : null;})(); }
+    else if((m = N.match(/(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/))) { res.h.mois = ["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"].indexOf(m[1]); res.h.annee=+m[2]; }
+    if((m = N.match(/(?:date d.?entree|entre(?:e)? le|anciennete (?:depuis|au|du))\D{0,12}(\d{1,2})\/(\d{1,2})\/(\d{4})/))){
+      const ent = new Date(+m[3],+m[2]-1,+m[1]);
+      const ref = res.h.fin || (res.h.annee!=null ? new Date(res.h.annee,(res.h.mois??0)+1,0) : null);
+      if(ref){ let y = ref.getFullYear()-ent.getFullYear(); if(ref.getMonth()<ent.getMonth() || (ref.getMonth()===ent.getMonth() && ref.getDate()<ent.getDate())) y--; res.h.anc = Math.max(0,y); res.h.entree = m[0].match(/\d{1,2}\/\d{1,2}\/\d{4}/)[0]; }
+    } else if((m = N.match(/anciennete\s*:?\s*(\d{1,2})\s*an/))) res.h.anc = +m[1];
+    // Classe d'emploi : « C5 », lu parfois « CS » ou « C 5 » sur une photo
+    const digitFix = s => s.replace(/[sS]/g,"5").replace(/[oO]/g,"0").replace(/[lI|]/g,"1").replace(/[zZ]/g,"2").replace(/[bB]/g,"8");
+    const classeFrom = (L1,d) => { const code = L1.toUpperCase()+digitFix(d); const i = CLASSES.findIndex(c=>c[0]===code); return i>=0 ? i : null; };
+    if((m = N.match(/(?:classe|classification|cotation|niveau|emploi)[^\n]{0,24}?\b([a-i])\s?-?\s?(1[0-8sl]|[1-9soz])\b/))) res.h.classe = classeFrom(m[1],m[2]);
+    if(res.h.classe==null){ // en-tête mal lu : « Cessation : CS »
+      for(const line of raw.slice(0,10)){ const mm = line.match(/(?:^|[\s:])([A-I])\s?(1[0-8SsIl]|[1-9SsOoZ])(?=\s|$)/); if(mm){ const c = classeFrom(mm[1],mm[2]); if(c!=null){ res.h.classe=c; break; } } }
+    }
+    if(/3248|metallurgie/.test(N)) res.h.metal = true;
+    if(/non.?cadre/.test(N)) res.h.statut = "nc"; else if(/\bcadre\b/.test(N)) res.h.statut = "c";
+    if(/loiret|orleans|\b45\d{3}\b/.test(N)) res.h.loiret = true;
+    if(/alsace|moselle|regime local/.test(N)) res.h.alsace = true;
+
+    // Classement des lignes
+    raw.forEach(line=>{
+      const L = norm(line), n = numbers(line), Li = toI(L);
+      const rule = RULES.find(r=>r.reI.test(Li));
+      res.lines.push({raw:line, L, n, k: rule ? rule.k : null});
+    });
+    // Lignes non reconnues entre le salaire de base et le brut : éléments de brut
+    const bi = res.lines.findIndex(l=>l.k==="base"), ri = res.lines.findIndex(l=>l.k==="brut");
+    res.lines.forEach((l,i)=>{ if(!l.k && l.n.length && bi>=0 && ri>bi && i>bi && i<ri) l.k = "prime"; });
+
+    // Extraction des valeurs
+    const v = res.v; const add = (key,x)=>{ v[key] = r2((v[key]||0)+x); };
+    res.lines.forEach(l=>{
+      const n = l.n; const last = n[n.length-1];
+      if(!n.length || l.k==="header" || l.k==="skip"){ l.use = l.k ? "—" : null; return; }
+      switch(l.k){
+        case "base": {
+          const t = triple(n,false);
+          if(t){ let h=t.base, tx=t.rate; if(Math.abs(tx-HEURES_TP)<0.02){ [h,tx]=[tx,h]; }
+            v.heures=h; v.taux=tx; v.base=t.amt; l.use=`${fr(h)} h × ${fr(tx)} € = ${eur(t.amt)}`; }
+          else { v.base=last; v.heures=HEURES_TP; v.taux=r2(last/HEURES_TP*10000)/10000; v.baseFlat=true; l.use=`${eur(last)} (mensuel)`; if(n.length>=3) v.baseArith=true; }
+          break; }
+        case "anc": v.anc=last; l.use=eur(last); break;
+        case "hs": {
+          const t = triple(n,false);
+          if(t){ add("hs",t.amt); v.hsRate=t.rate; v.hsH=(v.hsH||0)+t.base; const mj=l.L.match(/\b(25|50|10|20)\s*%?/); if(mj) v.hsMaj=+mj[1]; l.use=`${fr(t.base)} h × ${fr(t.rate)} € = ${eur(t.amt)}`; }
+          else { add("hs",last); l.use=eur(last); }
+          break; }
+        case "prime": add("primes",last); l.use="+ "+eur(last); break;
+        case "absence": add("primes",-last); l.use="− "+eur(last); break;
+        case "brut": v.brut=n[0]; l.use=eur(n[0]); break;
+        case "totalCot": v.totalCot=n[0]; l.use=eur(n[0]); break;
+        case "netAvant": v.netAvant=last; l.use=eur(last); break;
+        case "netImposable": v.netImposable=n[0]; l.use=eur(n[0]); break;
+        case "netPayer": v.netPayer=last; l.use=eur(last); break;
+        case "pas": {
+          const t = triple(n);
+          if(t){ v.tauxPas=t.rate; v.pas=t.amt; if(v.netImposable==null) v.pasBase=t.base; l.use=`${eur(t.base)} × ${pct(t.rate)} = ${eur(t.amt)}`; }
+          else { v.pas=last; l.use=eur(last); }
+          break; }
+        case "after": {
+          const neg = /titre|ticket|acompte|avance|saisie|opposition/.test(l.L);
+          const t = triple(n,false); const a = t ? t.amt : last;
+          add("apres", neg ? -a : a); l.use=(neg?"− ":"+ ")+eur(a); break; }
+        case "reduc": { const t=triple(n); const a=t?t.amt:last; add("reduc",a); l.use="− "+eur(a); break; }
+        case "mut": {
+          const t = triple(n);
+          if(t){ add("mut",t.amt); const p=triple(n,true,t.k); if(p && p.base===t.base) add("mutPat",p.amt); else if(n[t.k+1]!=null && n[t.k+2]!=null){ const q=triple([t.base,...n.slice(t.k+1)]); if(q) add("mutPat",q.amt); } l.use=`${eur(t.amt)} salarié${v.mutPat?" · "+eur(v.mutPat)+" employeur":""}`; }
+          else { add("mut",n[0]); if(n.length>1) add("mutPat",n[1]); l.use=`${eur(n[0])} salarié${n.length>1?" · "+eur(n[1])+" employeur":""}`; }
+          break; }
+        case "pat": l.use="part employeur"; break;
+        default:
+          if(COT_KEYS.includes(l.k)){
+            const tr = /(?:\bt|\btr|tranche)\s*\.?\s*(2|b)\b/.test(l.L) ? 2 : 1;
+            let t = triple(n), fallback=false;
+            if(!t){ // calcul faux sur la fiche : on suppose assiette, taux, montant dans l'ordre
+              const bi2 = n.findIndex(x=>x>=50); const ti = bi2>=0 ? n.findIndex((x,i)=>i>bi2 && x>0 && x<30) : -1;
+              if(bi2>=0 && ti>=0 && n[ti+1]!=null){ t={base:n[bi2],rate:n[ti],amt:n[ti+1]}; fallback=true; }
+              else if(n.length===1){ t={base:null,rate:null,amt:n[0]}; }
+            }
+            // Plafonnée / déplafonnée se confondent sur une photo : le taux tranche (6,90 % ou 0,40 %)
+            if((l.k==="vp"||l.k==="vd") && t && t.rate!=null){ if(Math.abs(t.rate-0.40)<0.006) l.k="vd"; else if(Math.abs(t.rate-6.90)<0.006) l.k="vp"; }
+            res.cot.push({k:l.k, tr, raw:l.raw, base:t?t.base:null, rate:t?t.rate:null, amt:t?t.amt:null, fallback});
+            l.use = t ? [t.base!=null?eur(t.base):"", t.rate!=null?pct(t.rate):"", t.amt!=null?eur(t.amt):""].filter(Boolean).join(" · ") : "lecture incomplète";
+          }
+      }
+    });
+    return res;
+  }
+
+  // ================= Formulaire =================
+  const sel = $("mois");
+  MOIS.forEach((m,i)=>{const o=document.createElement("option");o.value=i;o.textContent=m+" 2026";sel.appendChild(o)});
+  CLASSES.forEach(([c,smh],i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${c} · ${smh.toLocaleString("fr-FR")} €/an${i>=10?" · cadre":""}`;$("classe").appendChild(o)});
+  const TEXT_FIELDS = ["taux","heures","primeAncLu","hsMontant","primes","brutLu","mutuelle","mutuellePat","totalCotLu","netAvantLu","netImposableLu","tauxPas","pasLu","apresNet","netPayerLu","point","anc"];
+  const state = {parsed:null};
+
+  function syncMetal(){
+    const on = $("ccn").value==="metal";
+    $("metalBox").hidden = !on;
+    if(on) $("statut").value = (+$("classe").value>=10) ? "c" : "nc";
+  }
+  function mark(id){ $(id).classList.add("from-text"); }
+  function setF(id, val, d=2){ if(val==null) return; $(id).value = typeof val==="number" ? fr(val,d) : val; mark(id); }
+
+  function fillFrom(res){
+    document.querySelectorAll(".from-text").forEach(e=>e.classList.remove("from-text"));
+    TEXT_FIELDS.forEach(k=>$(k).value="");
+    const h=res.h, v=res.v;
+    if(h.mois!=null){ sel.value=h.mois; mark("mois"); }
+    if(h.alsace){ $("alsace").checked=true; } else $("alsace").checked=false;
+    if(h.metal){ $("ccn").value="metal"; mark("ccn"); } else $("ccn").value="";
+    if(h.classe!=null){ $("classe").value=h.classe; mark("classe"); }
+    if(h.statut){ $("statut").value=h.statut; mark("statut"); }
+    $("territoire").value = h.loiret ? "loiret" : "autre";
+    if(h.loiret){ setF("point",POINTS.loiret.v); }
+    if(h.anc!=null) setF("anc",String(h.anc));
+    setF("taux",v.taux, 2); setF("heures",v.heures);
+    setF("primeAncLu",v.anc); setF("hsMontant",v.hs); setF("primes",v.primes);
+    setF("brutLu",v.brut); setF("mutuelle",v.mut); setF("mutuellePat",v.mutPat);
+    setF("totalCotLu",v.totalCot); setF("netAvantLu",v.netAvant); setF("netImposableLu",v.netImposable ?? v.pasBase);
+    setF("tauxPas",v.tauxPas); setF("pasLu",v.pas); setF("apresNet",v.apres); setF("netPayerLu",v.netPayer);
+    syncMetal();
+    if(h.classe!=null) $("statut").value = h.classe>=10 ? "c" : "nc";
+  }
+
+  function renderRead(res){
+    const rows = res.lines.filter(l=>l.n.length || l.k);
+    const known = rows.filter(l=>l.k && l.k!=="header"), unknown = rows.filter(l=>!l.k && l.n.length);
+    $("readLines").innerHTML = rows.map(l=>{
+      const lab = l.k ? (LABEL[l.k] + (l.k==="aa"||l.k==="ceg" ? (/(?:\bt|\btr|tranche)\s*\.?\s*(2|b)\b/.test(l.L)?" T2":" T1") : "")) : "Non reconnue";
+      const tag = !l.k ? "warn" : (l.k==="pat"||l.k==="header"||l.k==="skip") ? "mute" : "info";
+      return `<tr><td class="src">${esc(l.raw)}</td><td><span class="tag ${tag}">${esc(lab)}</span></td><td class="num">${esc(l.use||"—")}</td></tr>`;
+    }).join("");
+    $("readBox").hidden = false;
+    const found = ["brut","netAvant","netPayer"].filter(k=>res.v[k]!=null).length;
+    $("status").textContent = `${known.length} lignes reconnues, ${unknown.length} non reconnue${unknown.length>1?"s":""}. ` +
+      (found<3 ? "Certains totaux manquent : complétez l'étape 2." : "Vérifiez les champs en bleu à l'étape 2.");
+  }
+
+  // ================= Contrôle =================
+  const SEV = {bad:0,warn:1,info:2,ok:3};
+  function compute(){
+    const mois=+sel.value, cadre=$("statut").value==="c", alsace=$("alsace").checked, metal=$("ccn").value==="metal";
+    const g = id => num($(id).value);
+    const taux=g("taux"), heures=g("heures"), primes=g("primes")||0, hs=g("hsMontant")||0, anc=g("primeAncLu")||0, brutLu=g("brutLu");
+    const mutuelle=g("mutuelle")||0, mutPat=g("mutuellePat")||0, totalCotLu=g("totalCotLu");
+    const netAvantLu=g("netAvantLu"), netImpLu=g("netImposableLu"), tauxPas=g("tauxPas"), pasLu=g("pasLu"), apres=g("apresNet")||0, netPayerLu=g("netPayerLu");
+    const smic = SMIC(mois); const V = [];
+    const P0 = state.parsed;
+    if(P0 && state.source==="photo") V.push(["info","Texte lu sur photo","Une alerte peut venir d'un chiffre mal lu.","Comparez-la avec le bulletin avant d'en parler à l'employeur."]);
+
+    if(taux==null || heures==null){
+      $("score").innerHTML=""; $("lineBox").hidden=true;
+      $("verdicts").innerHTML = '<div class="v info"><span class="pill">À remplir</span><div><strong>Collez le texte du bulletin ou indiquez le taux horaire et les heures.</strong><p>Ils figurent sur la ligne « Salaire de base ».</p></div></div>';
+      $("lines").innerHTML=""; $("compare").innerHTML=""; renderTodo(cadre,mois,metal); return;
+    }
+
+    // --- SMIC
+    if(taux + 1e-9 < smic.taux) V.push(["bad","Taux horaire sous le SMIC",`${eur(taux)} de l'heure pour un SMIC de ${smic.label}.`,"Sauf apprenti, salarié de moins de 18 ans ou contrat aidé, signalez-le à l'employeur."]);
+    else V.push(["ok","SMIC respecté",`${eur(taux)} de l'heure, pour un minimum de ${smic.label}.`,""]);
+    if(P0 && P0.h.annee && P0.h.annee!==2026) V.push(["warn",`Bulletin de ${P0.h.annee}`,"L'outil applique les barèmes 2026.","Les taux et le SMIC peuvent différer pour une autre année."]);
+
+    // --- Heures sup.
+    if(P0 && P0.v.hsRate && taux){
+      const maj = r2((P0.v.hsRate/taux-1)*100);
+      if(maj < 24.9) V.push(["bad","Heures sup. mal majorées",`Taux payé ${eur(P0.v.hsRate)}/h, soit +${fr(maj,0)} % sur votre taux de ${eur(taux)}.`,"La majoration est d'au moins 25 % de la 36e à la 43e heure (50 % au-delà), sauf accord d'entreprise qui peut descendre à 10 %."]);
+      else V.push(["ok","Heures sup. majorées",`+${fr(maj,0)} % sur le taux horaire.`,""]);
+    }
+    if(hs>0) V.push(["info","Heures supplémentaires","La réduction de cotisations salariales sur les heures sup. n'est pas recalculée.","Un léger écart sur le net est donc normal."]);
+
+    const base = r2(taux*heures);
+    const brut = r2(base + primes + anc + hs);
+    const B = brutLu!=null ? brutLu : brut;
+    const tp = heures < HEURES_TP - 0.01;
+    const P = tp ? r2(PMSS*heures/HEURES_TP) : PMSS;
+    const T1 = Math.min(B,P), T2 = Math.max(0, Math.min(B,8*P) - P);
+    const ass = r2(B*0.9825 + mutPat);   // assiette CSG/CRDS : 98,25 % du brut + part patronale mutuelle/prévoyance
+
+    // --- Cotisations attendues
+    const L = [];
+    const addL = (grp,name,b,rate)=>{ if(b<=0) return; L.push({grp,name,base:b,rate,amt:r2(b*rate/100)}); };
+    addL("Sécurité sociale","Vieillesse plafonnée",T1,6.90);
+    addL("Sécurité sociale","Vieillesse déplafonnée",B,0.40);
+    if(alsace) addL("Sécurité sociale","Maladie Alsace-Moselle",B,1.30);
+    addL("Retraite complémentaire","Agirc-Arrco tranche 1",T1,3.15);
+    addL("Retraite complémentaire","CEG tranche 1",T1,0.86);
+    if(T2>0){ addL("Retraite complémentaire","Agirc-Arrco tranche 2",T2,8.64); addL("Retraite complémentaire","CEG tranche 2",T2,1.08); addL("Retraite complémentaire","CET (salaire > plafond)",Math.min(B,8*P),0.14); }
+    if(cadre) addL("Retraite complémentaire","APEC (cadres)",Math.min(B,4*P),0.024);
+    addL("CSG / CRDS","CSG déductible",ass,6.80);
+    addL("CSG / CRDS","CSG non déductible",ass,2.40);
+    addL("CSG / CRDS","CRDS",ass,0.50);
+    const totCot = r2(L.reduce((s,l)=>s+l.amt,0));
+    const csgNd = r2(L.filter(l=>l.name==="CSG non déductible"||l.name==="CRDS").reduce((s,l)=>s+l.amt,0));
+    const netAvant = r2(B - totCot - mutuelle);
+    const netImposable = r2(netAvant + csgNd + mutPat);
+
+    let html="", grp="";
+    L.forEach(l=>{ if(l.grp!==grp){grp=l.grp; html+=`<tr class="grp"><td colspan="4">${esc(grp)}</td></tr>`;}
+      html+=`<tr><td>${esc(l.name)}</td><td class="num">${eur(l.base)}</td><td class="num">${pct(l.rate)}</td><td class="num">${eur(l.amt)}</td></tr>`; });
+    if(mutuelle) html+=`<tr class="grp"><td colspan="4">Complémentaire (lue)</td></tr><tr><td>Mutuelle et prévoyance</td><td class="num">—</td><td class="num">—</td><td class="num">${eur(mutuelle)}</td></tr>`;
+    html+=`<tr class="sub"><td>Total des retenues</td><td></td><td></td><td class="num">${eur(r2(totCot+mutuelle))}</td></tr>`;
+    html+=`<tr class="sub"><td>Net avant impôt attendu</td><td></td><td></td><td class="num">${eur(netAvant)}</td></tr>`;
+    $("lines").innerHTML = html;
+
+    // --- Contrôle ligne par ligne (si texte analysé)
+    let nBad=0, nWarn=0;
+    if(P0 && P0.cot.length){
+      const exp = (k,tr)=>{ switch(k){
+        case "vp": return {b:T1,r:[6.90]};
+        case "vd": return {b:B,r:[0.40]};
+        case "am": return {b:B,r:[1.30]};
+        case "aa": return tr===2 ? {b:T2,r:[8.64],c:9.72,cl:"8,64 % ou 9,72 % avec la CEG"} : {b:T1,r:[3.15],c:4.01,cl:"3,15 % ou 4,01 % avec la CEG"};
+        case "ceg": return tr===2 ? {b:T2,r:[1.08]} : {b:T1,r:[0.86]};
+        case "cet": return {b: B>P ? Math.min(B,8*P) : 0, r:[0.14]};
+        case "apec": return {b:Math.min(B,4*P),r:[0.024]};
+        case "csgd": return {b:ass,r:[6.80]};
+        case "csgnd": return {b:ass,r:[2.40],c:2.90,cl:"2,40 % ou 2,90 % avec la CRDS"};
+        case "crds": return {b:ass,r:[0.50]};
+      }};
+      let rows="";
+      const seen = new Set();
+      P0.cot.forEach(c=>{
+        const e = exp(c.k,c.tr); const allowed = e.c ? [...e.r, e.c] : e.r;
+        const name = LABEL[c.k] + ((c.k==="aa"||c.k==="ceg") ? " T"+c.tr : "");
+        seen.add(c.k+(c.k==="aa"||c.k==="ceg"?c.tr:""));
+        const why=[]; let st="ok";
+        const bump = s => { if(SEV[s] < SEV[st]) st = s; };
+        if(c.amt==null){ why.push("Montant illisible : vérifiez cette ligne à la main."); bump("warn"); }
+        if(e.b<=0){ why.push(c.k==="cet" ? "La CET n'est due que si le salaire dépasse le plafond (4 005 €)." : "Aucune assiette n'est due à ce niveau de salaire."); bump("bad"); }
+        let legal = e.r[0];
+        if(c.rate!=null){
+          legal = allowed.reduce((a,x)=>Math.abs(x-c.rate)<Math.abs(a-c.rate)?x:a, allowed[0]);
+          if(Math.abs(c.rate-legal) >= 0.006){ why.push(`Taux ${pct(c.rate)} au lieu de ${e.cl || pct(legal)}.`); bump("bad"); }
+        }
+        // Ligne regroupée (retraite + CEG, CSG + CRDS) : la ligne jumelle n'est pas absente
+        if(e.c && legal===e.c){ if(c.k==="aa") seen.add("ceg"+c.tr); if(c.k==="csgnd") seen.add("crds"); }
+        if(c.base!=null && e.b>0 && Math.abs(c.base-e.b) > 0.06){
+          why.push(`Assiette ${eur(c.base)} au lieu de ${eur(r2(e.b))}${c.k.startsWith("csg")||c.k==="crds" ? " (98,25 % du brut + part employeur mutuelle)" : ""}.`);
+          bump(Math.abs(c.base-e.b) > Math.max(5, e.b*0.01) ? "bad" : "warn");
+        }
+        if(c.base!=null && c.rate!=null && c.amt!=null && Math.abs(r2(c.base*c.rate/100)-c.amt) > 0.011){ why.push(`Calcul faux sur la fiche : ${eur(c.base)} × ${pct(c.rate)} = ${eur(r2(c.base*c.rate/100))}, pas ${eur(c.amt)}.`); bump("bad"); }
+        const expAmt = e.b>0 ? r2(e.b*legal/100) : 0;
+        if(c.amt!=null){ const d=r2(c.amt-expAmt); if(Math.abs(d)>0.05) why.push(`Retenue attendue ${eur(expAmt)}, écart ${d>0?"+":""}${eur(d)}.`); }
+        if(st==="bad") nBad++; else if(st==="warn") nWarn++;
+        const tag = st==="ok" ? "Conforme" : st==="warn" ? "À vérifier" : "Erreur";
+        rows += `<tr><td>${esc(name)}${why.length?`<span class="why">${esc(why.join(" "))}</span>`:""}</td><td class="num">${c.base!=null?eur(c.base):"—"}</td><td class="num">${c.rate!=null?pct(c.rate):"—"}</td><td class="num">${c.amt!=null?eur(c.amt):"—"}</td><td><span class="tag ${st}">${tag}</span></td></tr>`;
+      });
+      // Lignes attendues mais absentes
+      const need = [["vp","Vieillesse plafonnée"],["vd","Vieillesse déplafonnée"],["aa1","Retraite complémentaire T1"],["ceg1","CEG T1"],["csgd","CSG déductible"],["csgnd","CSG non déductible"],["crds","CRDS"]];
+      if(T2>0) need.push(["aa2","Retraite complémentaire T2"],["ceg2","CEG T2"],["cet","CET"]);
+      if(cadre) need.push(["apec","APEC"]);
+      if(alsace) need.push(["am","Maladie Alsace-Moselle"]);
+      const missing = need.filter(([k])=>!seen.has(k));
+      missing.forEach(([,lab])=>{ nWarn++; rows += `<tr><td>${esc(lab)}<span class="why">Ligne attendue, non trouvée dans le texte. Elle peut être mal lue ou absente de la fiche.</span></td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td><span class="tag warn">Absente</span></td></tr>`; });
+      $("lineChecks").innerHTML = rows; $("lineBox").hidden = false;
+      const nOk = P0.cot.length - (nBad + nWarn - missing.length);
+      if(nBad) V.push(["bad",`${nBad} ligne${nBad>1?"s":""} de cotisation en erreur`,"Taux, assiette ou calcul faux : le détail est dans le tableau ligne par ligne.",""]);
+      if(nWarn) V.push(["warn",`${nWarn} ligne${nWarn>1?"s":""} à vérifier`,"Petits écarts d'assiette, lignes illisibles ou absentes.",""]);
+      if(!nBad && !nWarn) V.push(["ok","Cotisations conformes",`${nOk} lignes contrôlées : taux, assiettes et calculs corrects.`,""]);
+    } else { $("lineBox").hidden = true; }
+
+    // --- Métallurgie
+    if(metal){
+      const ci=+$("classe").value, [cl,smhBase,tauxAnc]=CLASSES[ci], maj=+$("regime").value;
+      const ratio = maj ? 1 : Math.min(1, heures/HEURES_TP);
+      const smhAn = smhBase*(1+maj/100), smhMens = r2(smhAn/12*ratio), smicAn = smic.taux*1820;
+      const assiette = r2(base + primes);
+      if(!maj && smhBase < smicAn) V.push(["info",`SMH ${cl} sous le SMIC`,`Le minimum annuel de la classe ${cl} (${eur(smhBase)}) est inférieur au SMIC annuel (${eur(r2(smicAn))}).`,"C'est le SMIC qui s'applique."]);
+      else if(assiette + 1 < smhMens) V.push(["bad",`Sous le minimum ${cl}`,`Base et primes : ${eur(assiette)} par mois, pour un SMH mensualisé de ${eur(smhMens)} (${eur(r2(smhAn))}/an).`,"Le SMH s'apprécie sur l'année : un 13e mois peut combler l'écart. Hors prime d'ancienneté et heures sup."]);
+      else V.push(["ok",`Minimum ${cl} respecté`,`${eur(assiette)} par mois pour un SMH mensualisé de ${eur(smhMens)}.`,""]);
+
+      const point=num($("point").value), ans0=Math.floor(num($("anc").value)||0);
+      const t=POINTS[$("territoire").value];
+      let hint = t ? t.label+". Accord non étendu." : "Saisissez la valeur du point de votre accord territorial.";
+      if(t && mois<t.from) hint+=" Pour une fiche antérieure, reprenez la valeur précédente.";
+      if(ci===10||ci===11) hint+=" Débutants F11/F12 : grille spécifique plus basse les 6 premières années.";
+      if(P0 && P0.h.entree) hint+=` Ancienneté calculée depuis l'entrée le ${P0.h.entree}.`;
+      $("metalHint").textContent = hint;
+      if(tauxAnc==null){ if(anc) V.push(["info","Prime d'ancienneté de cadre","La convention n'en prévoit pas pour les classes F à I : elle vient de votre contrat ou d'un accord.",""]); }
+      else if(ans0<3){ if(anc) V.push(["info","Prime d'ancienneté versée avant 3 ans","La convention ne l'impose qu'à partir de 3 ans : c'est plus favorable pour vous.",""]); }
+      else if(point==null) V.push(["warn","Valeur du point manquante","Saisissez la valeur du point de votre territoire pour contrôler la prime d'ancienneté.",""]);
+      else {
+        const ans=Math.min(ans0,15), att=r2(point*tauxAnc*ans*ratio*(maj===30?1.3:1));
+        state.ancAtt = {att, label:`Prime d'ancienneté (${cl}, ${ans} ans)`};
+        if(!anc) V.push(["bad","Prime d'ancienneté absente",`Environ ${eur(att)} sont dus : ${fr(point)} € × ${fr(tauxAnc)} % × 100 × ${ans} ans.`,"Elle doit figurer sur une ligne distincte du bulletin."]);
+      }
+    }
+
+    // --- Calculs du bulletin
+    const rows=[]; const cls=(d,ref)=>{const a=Math.abs(d); if(a<=1) return "ok"; if(a<=Math.max(5,Math.abs(ref)*0.01)) return "warn"; return "bad";};
+    const cmp=(label,att,lu)=>{
+      if(att==null||lu==null){ rows.push(`<tr><td>${esc(label)}</td><td class="num">${att!=null?eur(att):"—"}</td><td class="num">${lu!=null?eur(lu):"—"}</td><td class="num">non lu</td></tr>`); return null; }
+      const d=r2(lu-att), c=cls(d,att);
+      rows.push(`<tr><td>${esc(label)}</td><td class="num">${eur(att)}</td><td class="num">${eur(lu)}</td><td class="num ecart-${c}">${d>0?"+":""}${eur(d)}</td></tr>`);
+      return {d,c};
+    };
+    const say=(res,label,detail)=>{ if(!res) return;
+      if(res.c==="ok") V.push(["ok",label+" : conforme",`Écart de ${eur(res.d)}, dans la marge d'arrondi.`,""]);
+      else V.push([res.c, label+(res.c==="warn"?" : petit écart":" : écart important"),`Écart de ${res.d>0?"+":""}${eur(res.d)}.`,detail]); };
+
+    let cAnc=null;
+    if(metal && state.ancAtt && anc) cAnc = cmp(state.ancAtt.label, state.ancAtt.att, anc);
+    state.ancAtt = null;
+    if(P0 && P0.v.baseArith) V.push(["bad","Salaire de base mal calculé","Les heures multipliées par le taux horaire ne donnent pas le montant de la ligne.","Vérifiez cette ligne sur la fiche."]);
+    const cBrut = brutLu!=null ? cmp("Brut = base + éléments de brut", brut, brutLu) : null;
+    let cTot=null, cNetInt=null;
+    if(P0 && totalCotLu!=null){
+      const somme = r2(P0.cot.reduce((s,c)=>s+(c.amt||0),0) + (P0.v.mut||0) - (P0.v.reduc||0));
+      cTot = cmp("Total cotisations = somme des lignes", somme, totalCotLu);
+    }
+    if(brutLu!=null && totalCotLu!=null && netAvantLu!=null) cNetInt = cmp("Net avant impôt = brut − cotisations", r2(brutLu-totalCotLu), netAvantLu);
+    const cNet = cmp("Net avant impôt recalculé (barèmes)", netAvant, netAvantLu);
+    const cImp = netImpLu!=null ? cmp("Net imposable recalculé", netImposable, netImpLu) : null;
+    const pasBase = netImpLu!=null ? netImpLu : netImposable;
+    const pasAtt = tauxPas!=null ? r2(pasBase*tauxPas/100) : null;
+    const cPas = tauxPas!=null ? cmp("Impôt = net imposable × taux", pasAtt, pasLu) : null;
+    const pasRef = pasLu!=null ? pasLu : pasAtt;
+    const netPayer = pasRef!=null ? r2((netAvantLu!=null?netAvantLu:netAvant) - pasRef + apres) : null;
+    const cPay = cmp("Net payé = net avant impôt − impôt ± après net", netPayer, netPayerLu);
+    $("compare").innerHTML = rows.join("");
+
+    say(cAnc,"Prime d'ancienneté","Vérifiez la classe, l'ancienneté retenue (années complètes) et la valeur du point appliquée.");
+    if(cBrut && cBrut.c!=="ok") say(cBrut,"Salaire brut","Absences, heures sup. ou primes non lues peuvent l'expliquer. Le contrôle continue avec le brut lu.");
+    say(cTot,"Total des cotisations","Une ligne n'a peut-être pas été lue : regardez le détail de la lecture.");
+    say(cNetInt,"Soustraction brut − cotisations","Le bulletin n'est pas cohérent avec lui-même : demandez une explication.");
+    say(cNet,"Net avant impôt", mutuelle ? "Comparez avec le tableau ligne par ligne pour trouver l'origine." : "Indiquez la part salariale de mutuelle et prévoyance : c'est souvent l'origine de l'écart.");
+    if(cImp && cImp.c!=="ok") say(cImp,"Net imposable","Il ajoute au net la CSG non déductible, la CRDS et la part employeur de mutuelle.");
+    say(cPas,"Impôt prélevé","Comparez le taux avec celui de votre espace impots.gouv.fr.");
+    say(cPay,"Net payé","Cherchez un acompte, une saisie ou des titres-restaurant non lus.");
+    if(tp) V.push(["info","Temps partiel",`Plafond de la Sécurité sociale proratisé à ${eur(P)} pour ${fr(heures)} h.`,""]);
+
+    V.sort((a,b)=>SEV[a[0]]-SEV[b[0]]);
+    const count = k => V.filter(x=>x[0]===k).length;
+    $("score").innerHTML = [["bad","alerte"],["warn","à vérifier"],["ok","conforme"]].map(([k,l])=>{const n=count(k); return n?`<span class="chip ${k}">${n} ${l}${n>1&&k!=="warn"?"s":""}</span>`:"";}).join("");
+    $("verdicts").innerHTML = V.map(([k,t,a,b])=>`<div class="v ${k}"><span class="pill">${k==="ok"?"OK":k==="warn"?"À vérifier":k==="bad"?"Alerte":"Info"}</span><div><strong>${esc(t)}</strong><p>${esc(a)}${b?" "+esc(b):""}</p></div></div>`).join("");
+    renderTodo(cadre,mois,metal);
+  }
+
+  const todoState = {};
+  function renderTodo(cadre,mois,metal){
+    const items=[
+      ["mut","La mutuelle d'entreprise est bien celle à laquelle vous avez adhéré, et l'employeur en paie au moins la moitié."],
+      ["hs","Toutes les heures sup. effectuées sont payées et majorées, et la réduction de cotisations salariales apparaît."],
+      ["cc","La convention collective et votre classe d'emploi figurent sur le bulletin."],
+      ["cp","Le solde de congés payés est cohérent : 2,5 jours ouvrables acquis par mois travaillé."],
+      ["abs","Les absences sont déduites selon la bonne méthode et le maintien de salaire maladie est appliqué."],
+      ["tr","Les titres-restaurant et le remboursement de 50 % de l'abonnement de transport apparaissent s'ils vous sont dus."],
+      ["pas","Le taux de prélèvement à la source correspond à celui de votre espace impots.gouv.fr."]];
+    if(cadre) items.splice(1,0,["prev","La prévoyance cadre obligatoire (1,50 % employeur sur la tranche 1) est mentionnée."]);
+    if(mois===5) items.unshift(["juin","Juin 2026 : le SMIC est passé à 12,31 €/h au 1er juin. Vérifiez que la hausse est appliquée."]);
+    if(mois===11) items.unshift(["dec","Décembre 2026 : le SMIC est passé à 12,51 €/h au 1er décembre. Vérifiez que la hausse est appliquée."]);
+    if(metal) items.splice(2,0,["m-cl","Votre classe (ex. C5) correspond à la cotation de votre poste."],["m-anc","La prime d'ancienneté est sur une ligne distincte, avec le nombre d'années retenu."],["m-terr","Les primes de l'accord territorial (panier, équipes successives) sont versées si vous y avez droit."]);
+    $("todo").innerHTML = items.map(([id,t])=>`<li><label><input type="checkbox" id="todo-${id}" ${todoState[id]?"checked":""}><span>${esc(t)}</span></label></li>`).join("");
+  }
+  $("todo").addEventListener("change",e=>{ if(e.target.id) todoState[e.target.id.replace("todo-","")]=e.target.checked; });
+
+  // ================= Exemple fictif =================
+  const SAMPLE = `ATELIERS DEMO (entreprise fictive) - 45000 ORLÉANS
+Convention collective : Métallurgie IDCC 3248
+BULLETIN DE PAIE   Période du 01/12/2026 au 31/12/2026
+Salarié : D. Exemple   Statut : Non cadre
+Classification : C5   Date d'entrée : 02/09/2020
+Salaire de base 151,67 13,5000 2 047,55
+Prime d'ancienneté 76,10
+SALAIRE BRUT 2 123,65
+SANTÉ
+Sécurité sociale - Maladie Maternité Invalidité Décès 2 123,65 7,00 148,66
+Complémentaire santé 32,40 32,40
+ACCIDENTS DU TRAVAIL - MALADIES PROFESSIONNELLES 2 123,65 1,20 25,48
+RETRAITE
+Sécurité sociale plafonnée 2 123,65 6,90 146,53 8,55 181,57
+Sécurité sociale déplafonnée 2 123,65 0,40 8,49 2,11 44,81
+Complémentaire Tranche 1 2 123,65 4,10 87,07 6,01 127,63
+FAMILLE 2 123,65 3,45 73,27
+ASSURANCE CHÔMAGE 2 123,65 4,05 86,01
+AUTRES CONTRIBUTIONS DUES PAR L'EMPLOYEUR 52,18
+CSG déductible de l'impôt sur le revenu 2 118,89 6,80 144,08
+CSG/CRDS non déductible de l'impôt sur le revenu 2 118,89 2,90 61,45
+TOTAL DES COTISATIONS ET CONTRIBUTIONS 480,02 739,61
+NET À PAYER AVANT IMPÔT SUR LE REVENU 1 643,63
+Net imposable 1 737,48
+Impôt sur le revenu prélevé à la source - Taux personnalisé 1 737,48 2,10 36,49
+Titres-restaurant (part salariale) 18 4,50 81,00
+NET PAYÉ EN EUROS 1 526,14`;
+
+  function run(text){
+    if(!text.trim()){ state.parsed=null; $("readBox").hidden=true; $("status").textContent=""; compute(); return; }
+    const res = analyse(text); state.parsed = res; fillFrom(res); renderRead(res); compute();
+  }
+
+  // ================= Reconstitution des lignes (application Android, ML Kit) =================
+  // ML Kit rend des morceaux de texte (souvent une cellule de tableau) avec leur cadre et leur angle.
+  // On corrige l'inclinaison de la photo, puis on regroupe les morceaux qui sont à la même hauteur.
+  function rebuildRows(lines){
+    const L = lines.filter(l=>l.t && l.t.trim()).map(l=>({t:l.t.trim(), x0:l.x0, x1:l.x1, cx:(l.x0+l.x1)/2, cy:(l.y0+l.y1)/2, h:Math.max(1,l.y1-l.y0), a:l.a}));
+    if(!L.length) return "";
+    const med = arr => { const s=[...arr].sort((p,q)=>p-q); return s.length ? s[s.length>>1] : 0; };
+    const hMed = med(L.map(l=>l.h));
+    // Pente : angle des morceaux si fourni, sinon paires de morceaux éloignés à la même hauteur
+    // Pente : on essaie les inclinaisons de -8° à +8° et on garde celle qui aligne le plus de morceaux
+    // (avec l'angle donné par ML Kit comme point de départ, s'il existe)
+    const score = s => {
+      const ys = L.map(l=>l.cy - s*l.cx).sort((p,q)=>p-q), tol = 0.25*hMed; let sc=0, j=0;
+      for(let i=0;i<ys.length;i++){ while(ys[i]-ys[j] > tol) j++; sc += i-j; }
+      return sc;
+    };
+    const angles = L.filter(l=>typeof l.a==="number" && (l.x1-l.x0)>3*l.h).map(l=>Math.tan(l.a*Math.PI/180));
+    let slope = angles.length>=3 ? med(angles) : 0, best = score(slope);
+    for(let s=-0.14; s<=0.14; s+=0.002){ const v=score(s); if(v>best+0 || (v===best && Math.abs(s)<Math.abs(slope))){ best=v; slope=s; } }
+    for(let s=slope-0.002; s<=slope+0.002; s+=0.0002){ const v=score(s); if(v>best){ best=v; slope=s; } }
+    L.forEach(l=>{ l.yy = l.cy - slope*l.cx; });
+    L.sort((p,q)=>p.yy-q.yy);
+    const rows=[];
+    for(const l of L){
+      const r = rows[rows.length-1];
+      if(r && Math.abs(l.yy - r.yy) < 0.55*hMed){ r.items.push(l); r.yy = r.items.reduce((s,x)=>s+x.yy,0)/r.items.length; }
+      else rows.push({yy:l.yy, items:[l]});
+    }
+    return rows.map(r=>r.items.sort((p,q)=>p.x0-q.x0).map(x=>x.t).join("   ")).join("\n");
+  }
+
+  // L'application Android appelle ces fonctions après la lecture des photos par ML Kit
+  window.onNativeOcr = function(pages){
+    try{
+      const text = (pages||[]).map(p=>rebuildRows(p.lines||[])).join("\n").trim();
+      if(!text){ setProg(1,"Aucun texte trouvé sur la photo. Reprenez-la bien éclairée, à plat et cadrée bord à bord."); $("progTxt").className="err"; return; }
+      $("raw").value = ($("raw").value && state.source==="photo" ? $("raw").value+"\n" : "") + text;
+      $("sampleNote").hidden = true; state.source = "photo"; run($("raw").value);
+      const lus = state.parsed ? state.parsed.lines.filter(l=>l.k && l.k!=="header").length : 0;
+      if(lus < 5){ setProg(1,"Peu de lignes reconnues : la photo est peut-être floue, sombre ou mal cadrée. Reprenez-la puis relisez."); $("progTxt").className="err"; }
+      else setProg(1, `Lecture terminée (${(pages||[]).length} photo${pages.length>1?"s":""}). Vérifiez les valeurs à l'étape 2.`);
+      $("status").scrollIntoView({block:"center"});
+    }catch(e){ setProg(1,"La lecture a échoué. Collez le texte du bulletin à la main."); $("progTxt").className="err"; }
+  };
+  window.onNativeOcrStatus = function(msg){ setProg(null, msg); };
+
+  // ================= Lecture des photos (sur l'appareil, Tesseract) =================
+  const APP = !!window.PAIE_APP;
+  const TESS_URL = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js";
+  const photos = []; // {file, url, rot}
+  const NATIVE = !!window.AndroidPaie;   // application Android : ML Kit lit les photos
+  if(NATIVE){
+    const go = (e, fn) => { e.preventDefault(); setProg(0.05, "Ouverture…"); try{ window.AndroidPaie[fn](); }catch(err){ setProg(null,"Impossible d'ouvrir l'appareil photo."); } };
+    document.querySelector('label[for="cam"]').addEventListener("click", e=>go(e,"takePhoto"));
+    document.querySelector('label[for="gal"]').addEventListener("click", e=>go(e,"pickPhotos"));
+  }
+  if(APP || NATIVE){
+    $("photoBox").hidden = false; $("liveTextTip").hidden = true;
+    document.querySelector(".lede").textContent = "Photographiez votre bulletin. L'application lit chaque ligne sur le téléphone, vous laisse corriger ce qu'elle a lu, puis contrôle les taux, les assiettes et chaque calcul.";
+    $("sampleNote").textContent = "Exemple fictif : bulletin de métallurgie du Loiret avec deux erreurs volontaires. Prenez votre bulletin en photo pour le remplacer.";
+    document.querySelector("#t1").lastChild.textContent = "Photo du bulletin";
+  }
+
+  function renderThumbs(){
+    $("thumbs").innerHTML = photos.map((p,i)=>`<li><div class="frame"><img src="${p.url}" alt="Photo ${i+1} du bulletin" style="transform:rotate(${p.rot}deg)"></div>
+      <div class="tools"><button type="button" data-rot="${i}" aria-label="Pivoter la photo ${i+1}">Pivoter</button><button type="button" data-del="${i}" aria-label="Retirer la photo ${i+1}">Retirer</button></div></li>`).join("");
+    $("ocrBtn").hidden = photos.length===0;
+    $("ocrBtn").textContent = photos.length>1 ? `Lire les ${photos.length} photos` : "Lire la photo";
+  }
+  function addFiles(list){
+    [...list].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|heic|webp)$/i.test(f.name)).forEach(f=>photos.push({file:f,url:URL.createObjectURL(f),rot:0}));
+    renderThumbs();
+  }
+  $("cam").addEventListener("change",e=>{ addFiles(e.target.files); e.target.value=""; });
+  $("gal").addEventListener("change",e=>{ addFiles(e.target.files); e.target.value=""; });
+  $("thumbs").addEventListener("click",e=>{
+    const r=e.target.dataset.rot, d=e.target.dataset.del;
+    if(r!=null){ photos[+r].rot=(photos[+r].rot+90)%360; renderThumbs(); }
+    if(d!=null){ URL.revokeObjectURL(photos[+d].url); photos.splice(+d,1); renderThumbs(); }
+  });
+
+  function setProg(frac, txt){
+    $("prog").hidden=false;
+    if(frac!=null) $("progBar").style.width = Math.round(Math.max(0,Math.min(1,frac))*100)+"%";
+    $("progTxt").textContent = txt; $("progTxt").className="";
+  }
+  function loadScript(src){ return new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=src; s.onload=ok; s.onerror=()=>ko(new Error("script")); document.head.appendChild(s); }); }
+  function loadImage(url){ return new Promise((ok,ko)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ko(new Error("image")); im.src=url; }); }
+
+  // Prépare l'image : redressement du quart de tour, agrandissement, suppression de l'ombre, contraste
+  async function prepare(p){
+    const im = await loadImage(p.url);                 // l'orientation de l'appareil photo est appliquée par le navigateur
+    const iw = im.naturalWidth, ih = im.naturalHeight, rot = p.rot%360, turned = rot%180!==0;
+    const sw = turned?ih:iw, sh = turned?iw:ih;
+    let scale = Math.min(2.5, Math.max(0.35, 2200/sw));
+    if(sw*sh*scale*scale > 9e6) scale = Math.sqrt(9e6/(sw*sh));
+    const W = Math.round(sw*scale), H = Math.round(sh*scale);
+    const c = document.createElement("canvas"); c.width=W; c.height=H;
+    const x = c.getContext("2d",{willReadFrequently:true}); x.imageSmoothingQuality="high";
+    x.translate(W/2,H/2); x.rotate(rot*Math.PI/180); x.drawImage(im,-iw*scale/2,-ih*scale/2,iw*scale,ih*scale); x.setTransform(1,0,0,1,0,0);
+    // Fond estimé : image réduite puis agrandie (flou très large)
+    const k = 28, sm = document.createElement("canvas"); sm.width=Math.max(2,Math.round(W/k)); sm.height=Math.max(2,Math.round(H/k));
+    const sx = sm.getContext("2d"); sx.imageSmoothingQuality="high"; sx.drawImage(c,0,0,sm.width,sm.height);
+    const bg = document.createElement("canvas"); bg.width=W; bg.height=H;
+    const bx = bg.getContext("2d",{willReadFrequently:true}); bx.imageSmoothingQuality="high"; bx.drawImage(sm,0,0,W,H);
+    const img = x.getImageData(0,0,W,H), d = img.data, b = bx.getImageData(0,0,W,H).data;
+    const g = new Float32Array(W*H), hist = new Uint32Array(256);
+    for(let i=0,j=0;i<g.length;i++,j+=4){
+      const lum = 0.299*d[j]+0.587*d[j+1]+0.114*d[j+2], back = 0.299*b[j]+0.587*b[j+1]+0.114*b[j+2]+1;
+      const v = Math.min(255, lum/back*235); g[i]=v; hist[v|0]++;
+    }
+    const pctl = q=>{ let s=0, t=g.length*q; for(let v=0;v<256;v++){ s+=hist[v]; if(s>=t) return v; } return 255; };
+    const lo = pctl(0.01), hi = Math.max(lo+20, pctl(0.60));
+    for(let i=0,j=0;i<g.length;i++,j+=4){ const v = Math.max(0,Math.min(255,(g[i]-lo)/(hi-lo)*255)); d[j]=d[j+1]=d[j+2]=v; d[j+3]=255; }
+    x.putImageData(img,0,0);
+    return c;
+  }
+
+  let reading = false;
+  async function readPhotos(){
+    if(reading || !photos.length) return;
+    reading = true; $("ocrBtn").disabled = true;
+    let worker = null, idx = 0;
+    try{
+      setProg(0.02,"Chargement du moteur de lecture…");
+      if(!window.Tesseract) await loadScript(TESS_URL);
+      worker = await Tesseract.createWorker("fra", 1, { logger: m=>{
+        if(m.status==="recognizing text") setProg((idx+m.progress)/photos.length, `Lecture de la photo ${idx+1} sur ${photos.length}… ${Math.round(m.progress*100)} %`);
+        else if(/load|init/.test(m.status||"")) setProg(0.04,"Préparation du français (quelques Mo la première fois, ensuite hors ligne)…");
+      }});
+      await worker.setParameters({tessedit_pageseg_mode:"6", preserve_interword_spaces:"1", user_defined_dpi:"300"});
+      let text = "";
+      for(idx=0; idx<photos.length; idx++){
+        setProg(idx/photos.length, `Préparation de la photo ${idx+1} sur ${photos.length}…`);
+        const canvas = await prepare(photos[idx]);
+        const { data } = await worker.recognize(canvas);
+        text += data.text.trim() + "\n";
+      }
+      setProg(1, "Lecture terminée. Vérifiez les valeurs à l'étape 2.");
+      $("raw").value = text.trim(); $("sampleNote").hidden = true;
+      state.source = "photo"; run($("raw").value);
+      const lus = state.parsed ? state.parsed.lines.filter(l=>l.k && l.k!=="header").length : 0;
+      if(lus < 5){ setProg(1, "Peu de lignes reconnues : la photo est peut-être de travers, floue ou trop sombre. Pivotez-la ou reprenez-la, puis relancez la lecture."); $("progTxt").className="err"; }
+      $("status").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"center"});
+    } catch(err){
+      setProg(null, navigator.onLine===false
+        ? "Le moteur de lecture n'est pas encore installé : connectez-vous une première fois à Internet, puis réessayez. Les photos ne sont pas envoyées."
+        : "La lecture des photos n'a pas pu démarrer sur cet appareil. Collez le texte avec Texte en direct (iPhone) ou Google Lens, en dessous.");
+      $("progTxt").className = "err";
+    } finally {
+      if(worker) try{ await worker.terminate(); }catch(e){}
+      reading = false; $("ocrBtn").disabled = false;
+    }
+  }
+  $("ocrBtn").addEventListener("click", readPhotos);
+  window.paieTest = { prepare: (url,rot=0)=>prepare({url,rot}), analyse, rebuildRows };
+
+  // ================= Évènements =================
+  $("analyse").addEventListener("click",()=>{ $("sampleNote").hidden = $("raw").value===SAMPLE; if($("raw").value===SAMPLE) state.source="exemple"; run($("raw").value); });
+  $("exemple").addEventListener("click",()=>{ $("raw").value=SAMPLE; $("sampleNote").hidden=false; state.source="exemple"; run(SAMPLE); });
+  $("reset").addEventListener("click",()=>{ $("raw").value=""; state.source="texte"; photos.splice(0).forEach(p=>URL.revokeObjectURL(p.url)); renderThumbs(); $("prog").hidden=true; $("sampleNote").hidden=true; state.parsed=null; $("readBox").hidden=true; $("status").textContent="";
+    document.querySelectorAll(".from-text").forEach(e=>e.classList.remove("from-text"));
+    TEXT_FIELDS.forEach(k=>$(k).value=""); $("heures").value="151,67"; $("ccn").value=""; syncMetal(); compute(); $("raw").focus(); });
+  $("raw").addEventListener("input",()=>{ $("sampleNote").hidden = true; });
+  $("f").addEventListener("input",e=>{ e.target.classList && e.target.classList.remove("from-text"); compute(); });
+  $("f").addEventListener("change",e=>{ if(e.target.id==="ccn"||e.target.id==="classe") syncMetal();
+    if(e.target.id==="territoire"){ const t=POINTS[$("territoire").value]; $("point").value = t ? fr(t.v) : ""; if(!t) $("point").focus(); }
+    compute(); });
+  $("f").addEventListener("submit",e=>e.preventDefault());
+
+  $("baremes").textContent = "Barèmes : SMIC 12,02 € (janv.), 12,31 € (1er juin), 12,51 € (1er déc. 2026) · PMSS 4 005 € · vieillesse 6,90 % + 0,40 % · Agirc-Arrco 3,15 % / 8,64 % · CEG 0,86 % / 1,08 % · CET 0,14 % · APEC 0,024 % · CSG 6,80 % + 2,40 % et CRDS 0,50 % sur 98,25 % du brut + part employeur de prévoyance · Alsace-Moselle 1,30 % · Métallurgie : SMH avenant du 20 février 2026, prime d'ancienneté = point × taux × 100 × années (3 à 15 ans).";
+
+  $("raw").value = SAMPLE; run(SAMPLE);
+})();
+</script>
+</body>
+</html>
