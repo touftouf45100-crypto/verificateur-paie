@@ -29,6 +29,8 @@ android {
 }
 
 dependencies {
+    // Aligne les versions de la bibliothèque Kotlin tirées par ML Kit (évite les classes en double)
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
     // Lecture du texte sur l'appareil, modèle intégré à l'APK (aucun téléchargement)
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.webkit:webkit:1.12.1")
