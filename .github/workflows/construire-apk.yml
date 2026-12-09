@@ -24,17 +24,21 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk VerificateurPaie.apk
+          ls -la app/build/outputs/apk/release/
+          cp app/build/outputs/apk/release/app-arm64-v8a-release.apk VerificateurPaie-telephone-recent.apk
+          cp app/build/outputs/apk/release/app-armeabi-v7a-release.apk VerificateurPaie-telephone-ancien.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: VerificateurPaie-apk
-          path: VerificateurPaie.apk
+          path: VerificateurPaie-*.apk
 
       - name: Publier dans Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: Vérificateur de fiche de paie (version ${{ github.run_number }})
-          body: Touchez VerificateurPaie.apk depuis le téléphone pour le télécharger, puis installez-le.
-          files: VerificateurPaie.apk
+          body: |
+            Téléphone récent (presque tous depuis 2017, tous les 5G) : VerificateurPaie-telephone-recent.apk
+            Très vieux téléphone 32 bits seulement : VerificateurPaie-telephone-ancien.apk
+          files: VerificateurPaie-*.apk

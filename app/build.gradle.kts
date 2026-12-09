@@ -10,8 +10,8 @@ android {
         applicationId = "fr.verificateur.paie"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
     }
 
     buildTypes {
@@ -19,6 +19,23 @@ android {
             isMinifyEnabled = false
             // Signé avec la clé de débogage : installable directement, pas pour le Play Store
             signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    // Un APK par architecture : le téléphone n'embarque que ses propres bibliothèques de lecture (bien plus léger)
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
+    // Bibliothèques natives compressées dans l'APK : fichier à télécharger plus petit
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 

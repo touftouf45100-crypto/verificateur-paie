@@ -3,10 +3,16 @@ package fr.verificateur.paie;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.pdf.PdfRenderer;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -29,6 +35,8 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -105,6 +113,20 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidPaie");
         recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
         web.loadUrl(HOME);
+        if (savedInstanceState == null) handleIncoming(getIntent());
+    }
+
+    /** Bulletin envoyé à l'application depuis un autre (Partager, Ouvrir avec) : PDF ou photo. */
+    private void handleIncoming(Intent it) {
+        if (it == null) return;
+        List<Uri> uris = new ArrayList<>();
+        if (Intent.ACTION_SEND.equals(it.getAction())) {
+            Uri u = it.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (u != null) uris.add(u);
+        } else if (Intent.ACTION_VIEW.equals(it.getAction()) && it.getData() != null) {
+            uris.add(it.getData());
+        }
+        if (!uris.isEmpty()) recognize(uris);
     }
 
     /** Fonctions appelées par la page (boutons « Prendre une photo » et « Choisir des photos »). */
@@ -116,7 +138,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void pickPhotos() {
-            runOnUiThread(MainActivity.this::openGallery);
+            runOnUiThread(MainActivity.this::openFiles);
+        }
+
+        @JavascriptInterface
+        public void pickFiles() {
+            runOnUiThread(MainActivity.this::openFiles);
         }
     }
 
@@ -131,19 +158,21 @@ public class MainActivity extends Activity {
             i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivityForResult(i, REQ_CAMERA);
         } catch (Exception e) {
-            status("Impossible d'ouvrir l'appareil photo. Utilisez « Choisir des photos ».");
+            status("Impossible d'ouvrir l'appareil photo. Utilisez « Joindre un PDF ou des photos ».");
         }
     }
 
-    private void openGallery() {
+    /** Pièce jointe : un PDF (le meilleur cas) ou des photos du bulletin. */
+    private void openFiles() {
         try {
             Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("image/*");
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/pdf", "image/*"});
             i.addCategory(Intent.CATEGORY_OPENABLE);
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            startActivityForResult(Intent.createChooser(i, "Photos du bulletin"), REQ_PICK);
+            startActivityForResult(Intent.createChooser(i, "Bulletin de paie (PDF ou photos)"), REQ_PICK);
         } catch (Exception e) {
-            status("Impossible d'ouvrir la galerie.");
+            status("Impossible d'ouvrir le sélecteur de fichiers.");
         }
     }
 
@@ -151,7 +180,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK) {
-            status("Aucune photo choisie.");
+            status("Aucun fichier choisi.");
             return;
         }
         List<Uri> uris = new ArrayList<>();
@@ -166,41 +195,26 @@ public class MainActivity extends Activity {
             }
         }
         if (uris.isEmpty()) {
-            status("Aucune photo choisie.");
+            status("Aucun fichier choisi.");
             return;
         }
         recognize(uris);
     }
 
-    /** Lit chaque photo avec ML Kit et transmet les morceaux de texte, avec leur position, à la page. */
+    /** Lit chaque photo ou page de PDF avec ML Kit et transmet les morceaux de texte, avec leur position, à la page. */
     private void recognize(final List<Uri> uris) {
         worker.execute(() -> {
             JSONArray pages = new JSONArray();
             for (int n = 0; n < uris.size(); n++) {
-                status("Lecture de la photo " + (n + 1) + " sur " + uris.size() + "…");
+                Uri uri = uris.get(n);
+                status("Lecture du document " + (n + 1) + " sur " + uris.size() + "…");
                 try {
-                    InputImage image = InputImage.fromFilePath(this, uris.get(n)); // tient compte de l'orientation
-                    Text result = Tasks.await(recognizer.process(image));
-                    JSONArray lines = new JSONArray();
-                    for (Text.TextBlock block : result.getTextBlocks()) {
-                        for (Text.Line line : block.getLines()) {
-                            Rect r = line.getBoundingBox();
-                            if (r == null) continue;
-                            JSONObject o = new JSONObject();
-                            o.put("t", line.getText());
-                            o.put("x0", r.left);
-                            o.put("y0", r.top);
-                            o.put("x1", r.right);
-                            o.put("y1", r.bottom);
-                            o.put("a", (double) line.getAngle());
-                            lines.put(o);
-                        }
-                    }
-                    JSONObject page = new JSONObject();
-                    page.put("lines", lines);
-                    pages.put(page);
+                    if (isPdf(uri)) readPdf(uri, pages);
+                    else pages.put(readImage(InputImage.fromFilePath(this, uri))); // tient compte de l'orientation
+                } catch (SecurityException e) {
+                    status("Ce PDF est protégé par un mot de passe : enregistrez-le sans protection.");
                 } catch (Exception e) {
-                    status("La photo " + (n + 1) + " n'a pas pu être lue.");
+                    status("Le document " + (n + 1) + " n'a pas pu être lu.");
                 }
             }
             deleteCameraFiles();
@@ -210,6 +224,79 @@ public class MainActivity extends Activity {
                 else pendingJs = js;
             });
         });
+    }
+
+    private JSONObject readImage(InputImage image) throws Exception {
+        Text result = Tasks.await(recognizer.process(image));
+        JSONArray lines = new JSONArray();
+        for (Text.TextBlock block : result.getTextBlocks()) {
+            for (Text.Line line : block.getLines()) {
+                Rect r = line.getBoundingBox();
+                if (r == null) continue;
+                JSONObject o = new JSONObject();
+                o.put("t", line.getText());
+                o.put("x0", r.left);
+                o.put("y0", r.top);
+                o.put("x1", r.right);
+                o.put("y1", r.bottom);
+                o.put("a", (double) line.getAngle());
+                lines.put(o);
+            }
+        }
+        JSONObject page = new JSONObject();
+        page.put("lines", lines);
+        return page;
+    }
+
+    private boolean isPdf(Uri uri) {
+        String type = getContentResolver().getType(uri);
+        if (type != null && type.toLowerCase().contains("pdf")) return true;
+        Cursor c = null;
+        try {
+            c = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null);
+            if (c != null && c.moveToFirst()) {
+                String name = c.getString(0);
+                return name != null && name.toLowerCase().endsWith(".pdf");
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return false;
+    }
+
+    /** Dessine chaque page du PDF (4 pages au plus) puis la lit comme une image nette : aucune bibliothèque en plus. */
+    private void readPdf(Uri uri, JSONArray pages) throws Exception {
+        File dir = new File(getCacheDir(), "photos");
+        if (!dir.exists() && !dir.mkdirs()) throw new IllegalStateException("dossier");
+        File tmp = new File(dir, "import-" + System.nanoTime() + ".pdf");
+        try (InputStream in = getContentResolver().openInputStream(uri); FileOutputStream out = new FileOutputStream(tmp)) {
+            if (in == null) throw new IllegalStateException("flux");
+            byte[] buf = new byte[65536];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+        }
+        try (ParcelFileDescriptor pfd = ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY);
+             PdfRenderer renderer = new PdfRenderer(pfd)) {
+            int count = Math.min(renderer.getPageCount(), 4);
+            for (int k = 0; k < count; k++) {
+                status("Lecture de la page " + (k + 1) + " sur " + count + " du PDF…");
+                try (PdfRenderer.Page page = renderer.openPage(k)) {
+                    float scale = 2000f / page.getWidth();
+                    Bitmap bmp = Bitmap.createBitmap(Math.round(page.getWidth() * scale), Math.round(page.getHeight() * scale), Bitmap.Config.ARGB_8888);
+                    try {
+                        bmp.eraseColor(Color.WHITE);
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+                        pages.put(readImage(InputImage.fromBitmap(bmp, 0)));
+                    } finally {
+                        bmp.recycle();
+                    }
+                }
+            }
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+        }
     }
 
     private void deleteCameraFiles() {

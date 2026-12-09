@@ -120,6 +120,36 @@ tbody tr:last-child td{border-bottom:0}
 .limits a{color:var(--accent)}
 .baremes{font:12px var(--f-mono);color:var(--muted)}
 @media (max-width:420px){.row2{grid-template-columns:1fr}}
+/* ===== Refonte visuelle ===== */
+:root{--shadow:0 1px 2px rgba(16,24,40,.06),0 6px 20px rgba(16,24,40,.06);--r:16px}
+body{-webkit-tap-highlight-color:transparent}
+header{background:linear-gradient(135deg,#17399c 0%,#1f4fd1 55%,#3b7bff 100%);color:#fff;border-radius:var(--r);padding:22px 20px;box-shadow:0 10px 30px rgba(31,79,209,.28);gap:8px}
+header .eyebrow{color:rgba(255,255,255,.78)}
+header .lede{color:rgba(255,255,255,.88)}
+header .privacy{background:rgba(255,255,255,.16);color:#fff;font-weight:500}
+.panel{border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+h2{font-size:18px;margin-bottom:14px}
+.step{width:28px;height:28px;font-size:13px;box-shadow:0 2px 6px rgba(31,79,209,.35)}
+input[type=text],select,textarea{border-radius:10px;padding:11px 12px}
+button,.btn{border-radius:12px;min-height:44px;padding:10px 16px;font-size:15px}
+.btn.primary,button.primary{box-shadow:0 4px 12px rgba(31,79,209,.28)}
+.photo .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo .actions .btn{justify-content:center;text-align:center;min-height:52px}
+.tablebox,details{border-radius:12px}
+.v{border-radius:12px;padding:12px 14px}
+.chip{font-size:12px;padding:5px 12px}
+.summary{border-radius:var(--r);padding:18px;margin:0 0 14px;display:grid;gap:14px}
+.summary .head{display:grid;gap:4px}
+.summary .big{font:800 clamp(20px,5vw,24px)/1.2 var(--f-display)}
+.summary .sub{font-size:13px;opacity:.85}
+.summary .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.summary .tile{background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 10px 9px;min-width:0}
+.summary .tile small{display:block;font:600 10px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.summary .tile b{display:block;font:600 15px var(--f-mono);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.summary.ok{background:var(--ok-soft);color:var(--ok)}
+.summary.warn{background:var(--warn-soft);color:var(--warn)}
+.summary.bad{background:var(--bad-soft);color:var(--bad)}
+@media (max-width:420px){.summary .tiles{grid-template-columns:1fr 1fr 1fr}.summary .tile b{font-size:13px}}
 </style>
 </head>
 <body>
@@ -140,13 +170,13 @@ tbody tr:last-child td{border-bottom:0}
           <div class="actions" style="margin-top:0">
             <label class="btn primary" for="cam">Prendre une photo</label>
             <input type="file" id="cam" accept="image/*" capture="environment" class="vh">
-            <label class="btn" for="gal">Choisir des photos</label>
+            <label class="btn" for="gal">Joindre un PDF ou des photos</label>
             <input type="file" id="gal" accept="image/*" multiple class="vh">
           </div>
           <ul class="thumbs" id="thumbs"></ul>
           <button type="button" class="primary wide" id="ocrBtn" hidden>Lire les photos</button>
           <div class="progress" id="prog" hidden><div class="bar"><span id="progBar"></span></div><p id="progTxt"></p></div>
-          <p class="tip"><b>Pour une bonne lecture :</b> bulletin à plat, bien éclairé, sans ombre ni reflet, cadré bord à bord. Si le bulletin est long, prenez-le en deux photos (haut, puis bas).</p>
+          <p class="tip"><b>Pour une bonne lecture :</b> un PDF donne le meilleur résultat. Pour une photo, bulletin à plat, bien éclairé, sans ombre ni reflet, cadré bord à bord. Si le bulletin est long, prenez-le en deux photos (haut, puis bas).</p>
           <p class="tip or">ou collez le texte</p>
         </div>
         <p class="tip" id="liveTextTip"><b>Depuis une photo :</b> sur iPhone, ouvrez la photo, touchez l'icône Texte en direct, puis Tout sélectionner et Copier ; la lecture se fait sur le téléphone. Sur Android, Google Lens fait de même, mais peut envoyer l'image à Google. L'application installée lit directement les photos.</p>
@@ -205,7 +235,7 @@ tbody tr:last-child td{border-bottom:0}
             <label>Prime d'ancienneté<div class="unit"><input type="text" inputmode="decimal" id="primeAncLu"><span>€</span></div></label>
             <label>Heures sup. (montant)<div class="unit"><input type="text" inputmode="decimal" id="hsMontant"><span>€</span></div></label>
           </div>
-          <label>Autres éléments bruts <small>Primes, 13e mois, moins les absences</small><div class="unit"><input type="text" inputmode="decimal" id="primes"><span>€</span></div></label>
+          <label>Autres éléments bruts <small>Primes, 13e mois, congés, moins les absences et IJSS</small><div class="unit"><input type="text" inputmode="decimal" id="primes"><span>€</span></div></label>
           <label>Salaire brut lu sur la fiche<div class="unit"><input type="text" inputmode="decimal" id="brutLu"><span>€</span></div></label>
         </fieldset>
 
@@ -215,6 +245,7 @@ tbody tr:last-child td{border-bottom:0}
             <label>Mutuelle, prévoyance <small>part salariale</small><div class="unit"><input type="text" inputmode="decimal" id="mutuelle"><span>€</span></div></label>
             <label>Mutuelle, prévoyance <small>part employeur</small><div class="unit"><input type="text" inputmode="decimal" id="mutuellePat"><span>€</span></div></label>
           </div>
+          <label>Ajouts au net <small>IJSS nettes, prime de transport…</small><div class="unit"><input type="text" inputmode="decimal" id="horsBrut"><span>€</span></div></label>
           <div class="row2">
             <label>Total des cotisations<div class="unit"><input type="text" inputmode="decimal" id="totalCotLu"><span>€</span></div></label>
             <label>Net avant impôt<div class="unit"><input type="text" inputmode="decimal" id="netAvantLu"><span>€</span></div></label>
@@ -234,6 +265,7 @@ tbody tr:last-child td{border-bottom:0}
 
     <section class="panel results" aria-live="polite" aria-labelledby="t3">
       <h2 id="t3"><span class="step">3</span>Contrôle</h2>
+      <div class="summary" id="summary" hidden></div>
       <div class="score" id="score"></div>
       <div class="verdicts" id="verdicts"></div>
 
@@ -284,7 +316,7 @@ tbody tr:last-child td{border-bottom:0}
   const LABEL = {vp:"Vieillesse plafonnée",vd:"Vieillesse déplafonnée",am:"Maladie Alsace-Moselle",aa:"Retraite complémentaire",ceg:"CEG",cet:"CET",apec:"APEC",
     csgd:"CSG déductible",csgnd:"CSG non déductible",crds:"CRDS",mut:"Mutuelle / prévoyance",pat:"Part patronale (ignorée)",base:"Salaire de base",anc:"Prime d'ancienneté",
     hs:"Heures supplémentaires",prime:"Élément de brut",absence:"Absence (déduite)",brut:"Salaire brut",totalCot:"Total des cotisations",netAvant:"Net avant impôt",
-    netImposable:"Net imposable",pas:"Impôt prélevé à la source",netPayer:"Net payé",after:"Après le net",reduc:"Réduction / exonération",header:"En-tête",skip:"Information"};
+    netImposable:"Net imposable",pas:"Impôt prélevé à la source",netPayer:"Net payé",after:"Après le net",reduc:"Réduction / exonération",header:"En-tête",skip:"Information",ijb:"IJSS brutes (déduites du brut)",ijn:"IJSS nettes (ajoutées au net)",ancc:"Complément de prime d'ancienneté"};
 
   // ================= Outils =================
   const $ = id => document.getElementById(id);
@@ -343,11 +375,13 @@ tbody tr:last-child td{border-bottom:0}
 
   // ================= Règles de reconnaissance (texte sans accents, minuscules ; la première qui correspond gagne) =================
   const RULES = [
-    {k:"header", re:/idcc|convention collective|siret|siren|urssaf|code ape|\bnaf\b|matricule|n.? ?(de )?securite sociale|classification|coefficient|^periode|periode du|date d.?(entree|paiement|anciennete)|statut\s*:|^statut|^salarie\s*:|^emploi|bulletin de (paie|salaire)|^\d{5}\s|\b\d{5} [a-z]|cumul/},
-    {k:"skip", re:/^dont |cout (global|total)|total (verse|charges|cotisations) .{0,20}employeur|total patronal|allegement|net social|montant net social/},
+    {k:"header", re:/^colonnes|^groupe\b|^classe\b|^entree\b|^anciennete\b|^madame|^monsieur|^code de securite|idcc|convention collective|siret|siren|urssaf|code ape|\bnaf\b|matricule|n.? ?(de )?securite sociale|classification|coefficient|^periode|periode du|date d.?(entree|paiement|anciennete)|statut\s*:|^statut|^salarie\s*:|^emploi|bulletin de (paie|salaire)|^\d{5}\s|\b\d{5} [a-z]|cumul/},
+    {k:"skip", re:/reintegration|^(mensuel|annuel)\b|^(acquis|pris|solde)\b|paiement le |^dont |cout (global|total)|total (verse|charges|cotisations) .{0,20}employeur|total patronal|allegement|net social|montant net social/},
     {k:"csgnd", re:/csg.{0,30}non.?deduct|csg\s*\/\s*crds|crds\s*\/\s*csg/},
     {k:"csgd", re:/csg.{0,30}deduct/},
     {k:"crds", re:/crds/},
+    {k:"ijb", re:/^[ij1]{1,2}ss\s+brutes?/},
+    {k:"ijn", re:/^[ij1]{1,2}ss\s+nettes?/},
     {k:"netAvant", re:/net.{0,25}avant (imp.t|ir\b|pas\b|prelevement)/},
     {k:"netImposable", re:/net (imposable|fiscal)/},
     {k:"pas", re:/imp.t sur le revenu|prelevement a la source|\bpas\b|retenue a la source/},
@@ -355,11 +389,12 @@ tbody tr:last-child td{border-bottom:0}
     {k:"totalCot", re:/total (des )?(cotisations|retenues)/},
     {k:"brut", re:/(salaire|total|remuneration)\s+brut|^brut\b/},
     {k:"base", re:/sa\w{0,4}re de b\w*|appointements|salaire mensuel|^base mensuelle/},
+    {k:"ancc", re:/^complement.{0,8}prime.{0,6}anciennete/},
     {k:"anc", re:/prime.{0,6}anciennete/},
     {k:"hs", re:/heures? sup|h\.? ?sup|\bhs\b|heures majorees/},
-    {k:"absence", re:/absence|conge sans solde|jours? non travailles|entree.?sortie|retenue (pour )?absence/},
+    {k:"absence", re:/^(retenue.{0,12})?absences?\b|conge sans solde|jours? non travailles|entree.?sortie|^conges payes pris|^ajustement/},
     {k:"after", re:/titres?.?resta\w*|tickets?.?resto|acompte|avance sur salaire|\bavance\b|saisie|opposition|transport|navigo|abonnement|indemnite(s)? km|kilometrique|frais professionnels|remboursement/},
-    {k:"reduc", re:/reduction.{0,30}(cotisations|heures)|exoneration/},
+    {k:"reduc", re:/reduction.{0,30}(cotisations|heures)/},
     {k:"am", re:/alsace|moselle|regime local/},
     {k:"vd", re:/de\w?plafonn/},
     {k:"vp", re:/plafonn/},
@@ -367,8 +402,8 @@ tbody tr:last-child td{border-bottom:0}
     {k:"cet", re:/\bcet\b|equilibre technique/},
     {k:"apec", re:/apec/},
     {k:"aa", re:/agirc|arrco|retraite complementaire|complementaire\s*(retraite\s*)?(t|tr|tranche)\b|complementaire\s*(t|tr|tranche)\s*\.?\d/},
-    {k:"pat", re:/securite sociale.{0,5}maladie|^maladie|accidents? .{0,3} travail|maladies prof|famille|allocations familiales|chomage|autres contributions|fnal|solidarite|formation prof|versement (mobilite|transport)|taxe|apprentissage|dialogue social|\bags\b|forfait social|contribution patronale|cotisations statutaires/},
-    {k:"mut", re:/mutuelle|complementaire sante|frais de sante|prevoyance|incapacite|deces|\bsante\b/},
+    {k:"pat", re:/exonerations?\b|securite sociale.{0,6}mal|cot\.? statutaires|contributions dues par l.employeur|^maladie|accidents? .{0,3} travail|maladies prof|famille|allocations familiales|chomage|autres contributions|fnal|solidarite|formation prof|versement (mobilite|transport)|taxe|apprentissage|dialogue social|\bags\b|forfait social|contribution patronale|cotisations statutaires/},
+    {k:"mut", re:/^supplementaire|retraite supplementaire|mutuelle|complementaire sante|frais de sante|prevoyance|incapacite|deces|\bsante\b/},
     {k:"prime", re:/^prime|gratification|13e mois|treizieme|bonus|astreinte|indemnite de (conges|panier|equipe)/},
   ];
   // Une photo confond souvent « l » et « i » : les règles comparent une forme où « l » devient « i » des deux côtés
@@ -380,14 +415,20 @@ tbody tr:last-child td{border-bottom:0}
   function analyse(text){
     const res = {lines:[], h:{}, v:{}, cot:[]};
     text = ocrClean(text);
-    const raw = text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    // Texte « en colonnes » : une ligne « Colonnes<TAB>base<TAB>taux… » décrit les cellules des lignes suivantes (séparées par des tabulations)
+    const raw = [], rawTypes = []; let curTypes = null;
+    text.split(/\r?\n/).forEach(s=>{
+      if(/^colonnes\t/i.test(s)){ curTypes = s.split("\t").slice(1).map(x=>x.trim()); return; }
+      const t = s.replace(/^[ \u00a0]+|[ \u00a0\r]+$/g,""); if(!t.trim()) return;
+      raw.push(t); rawTypes.push(t.includes("\t") ? curTypes : null);
+    });
     const N = norm(text);
 
     // En-tête
     let m;
     if((m = N.match(/(?:periode|du)\D{0,15}(\d{1,2})\/(\d{1,2})\/(\d{4})/))) { res.h.mois = +m[2]-1; res.h.annee = +m[3]; res.h.fin = (()=>{const all=[...N.matchAll(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g)].filter(x=>x.index>m.index); const e=all[1]||all[0]; return e? new Date(+e[3],+e[2]-1,+e[1]) : null;})(); }
     else if((m = N.match(/(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(\d{4})/))) { res.h.mois = ["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"].indexOf(m[1]); res.h.annee=+m[2]; }
-    if((m = N.match(/(?:date d.?entree|entre(?:e)? le|anciennete (?:depuis|au|du))\D{0,12}(\d{1,2})\/(\d{1,2})\/(\d{4})/))){
+    if((m = N.match(/(?:date d.?entree|\bentree\s*:?|entre(?:e)? le|anciennete (?:depuis|au|du))\D{0,12}(\d{1,2})\/(\d{1,2})\/(\d{4})/))){
       const ent = new Date(+m[3],+m[2]-1,+m[1]);
       const ref = res.h.fin || (res.h.annee!=null ? new Date(res.h.annee,(res.h.mois??0)+1,0) : null);
       if(ref){ let y = ref.getFullYear()-ent.getFullYear(); if(ref.getMonth()<ent.getMonth() || (ref.getMonth()===ent.getMonth() && ref.getDate()<ent.getDate())) y--; res.h.anc = Math.max(0,y); res.h.entree = m[0].match(/\d{1,2}\/\d{1,2}\/\d{4}/)[0]; }
@@ -399,26 +440,59 @@ tbody tr:last-child td{border-bottom:0}
     if(res.h.classe==null){ // en-tête mal lu : « Cessation : CS »
       for(const line of raw.slice(0,10)){ const mm = line.match(/(?:^|[\s:])([A-I])\s?(1[0-8SsIl]|[1-9SsOoZ])(?=\s|$)/); if(mm){ const c = classeFrom(mm[1],mm[2]); if(c!=null){ res.h.classe=c; break; } } }
     }
-    if(/3248|metallurgie/.test(N)) res.h.metal = true;
-    if(/non.?cadre/.test(N)) res.h.statut = "nc"; else if(/\bcadre\b/.test(N)) res.h.statut = "c";
+    // Groupe + classe (« Groupe : B », « Classe : 3 » donnent B3)
+    if(res.h.classe==null){
+      const g = N.match(/\bgroupe\s*:?\s*([a-i])\b/), c = N.match(/\b(?:classe|css|clas+e?)\s*:?\s*(1[0-8]|[1-9])\b/);
+      if(g && c){ const i = CLASSES.findIndex(x=>x[0]===g[1].toUpperCase()+c[1]); if(i>=0) res.h.classe = i; }
+    }
+    if(/3248|m.?ta[il1]{1,3}urg|metaux/.test(N)) res.h.metal = true;
+    if(/non.?cadre|\bouvrier|\bemploye\b|\betam\b|agent de maitrise|technicien/.test(N)) res.h.statut = "nc"; else if(/\bcadre\b/.test(N)) res.h.statut = "c";
     if(/loiret|orleans|\b45\d{3}\b/.test(N)) res.h.loiret = true;
     if(/alsace|moselle|regime local/.test(N)) res.h.alsace = true;
 
     // Classement des lignes
-    raw.forEach(line=>{
-      const L = norm(line), n = numbers(line), Li = toI(L);
+    const cat = arrs => { const o = []; o.c = []; arrs.forEach(a=>{ a.forEach((x,i)=>{ o.push(x); o.c.push(a.c ? a.c[i] : [x]); }); }); return o; };
+    raw.forEach((line,idx)=>{
+      const types = rawTypes[idx]; let L, n, nP, cells = null;
+      if(types){
+        const parts = line.split("\t"); L = norm(parts[0]); cells = {};
+        types.forEach((ty,j)=>{ (cells[ty] = cells[ty]||[]).push(...numbers(parts[j+1]||"")); });
+        n = cat(types.map((ty,j)=>ty==="pat"||ty==="tp" ? [] : numbers(parts[j+1]||"")));
+        nP = cat(types.map((ty,j)=>ty==="pat"||ty==="tp" ? numbers(parts[j+1]||"") : []));
+        cells = {ded: cat(types.map((ty,j)=>ty==="ded" ? numbers(parts[j+1]||"") : [])), pay: cat(types.map((ty,j)=>ty==="pay" ? numbers(parts[j+1]||"") : [])), base: cat(types.map((ty,j)=>ty==="base" ? numbers(parts[j+1]||"") : []))};
+        line = parts[0] + (n.length||nP.length ? "  ·  " + parts.slice(1).filter(Boolean).join("  ") : "");
+      } else { L = norm(line); n = numbers(line); if(/^(\S{1,3}\s+)?supplementaire\b/.test(L)){ nP = n; n = []; } }   // retraite supplémentaire : part employeur seule
+      L = L.replace(/^(?!\S*[a-z]{3})\S{1,3}\s+(?=[a-z]{3})/,"");   // pastille ou numéro parasite en début de ligne
+      const Li = toI(L);
       const rule = RULES.find(r=>r.reI.test(Li));
-      res.lines.push({raw:line, L, n, k: rule ? rule.k : null});
+      res.lines.push({raw:line, L, n, nP, cells, k: rule ? rule.k : null});
     });
-    // Lignes non reconnues entre le salaire de base et le brut : éléments de brut
-    const bi = res.lines.findIndex(l=>l.k==="base"), ri = res.lines.findIndex(l=>l.k==="brut");
-    res.lines.forEach((l,i)=>{ if(!l.k && l.n.length && bi>=0 && ri>bi && i>bi && i<ri) l.k = "prime"; });
+    // Repères : les lignes entre le salaire de base et le brut sont des éléments de brut (+ ou −),
+    // celles entre le total des cotisations et le net avant impôt s'ajoutent au net (IJSS nettes, prime de transport)
+    const idx = k => res.lines.findIndex(l=>l.k===k && (l.n.length || (l.nP&&l.nP.length)));
+    const bi = idx("base"), ri = idx("brut"), ci = idx("totalCot"), ni = idx("netAvant");
+    const gainZone = i => bi>=0 && ri>bi && i>bi && i<ri;
+    const horsZone = i => ci>=0 && ni>ci && i>ci && i<ni;
+    res.lines.forEach((l,i)=>{
+      if(!l.k && l.n.length && gainZone(i)) l.k = "prime";
+      if(!l.k && l.n.length && horsZone(i)) l.k = "after";
+    });
 
     // Extraction des valeurs
     const v = res.v; const add = (key,x)=>{ v[key] = r2((v[key]||0)+x); };
-    res.lines.forEach(l=>{
+    // Montant d'une ligne : colonne « à déduire » = négatif, « à payer » = positif ; sans colonnes, le mot-clé décide
+    const signed = (l, negWords) => {
+      const c = l.cells;
+      if(c && c.ded.length && !c.pay.length) return -Math.abs(c.ded[c.ded.length-1]);
+      if(c && c.pay.length) return Math.abs(c.pay[c.pay.length-1]);
+      const last = Math.abs(l.n[l.n.length-1]);
+      return negWords.test(l.L) ? -last : last;
+    };
+    res.lines.forEach((l,i)=>{
       const n = l.n; const last = n[n.length-1];
-      if(!n.length || l.k==="header" || l.k==="skip"){ l.use = l.k ? "—" : null; return; }
+      if(/reintegration/.test(l.L) && n.length) v.reint = n[0];
+      const patOnly = l.k==="mut" && l.nP && l.nP.length;
+      if((!n.length && !patOnly) || l.k==="header" || l.k==="skip"){ l.use = l.k ? "—" : null; return; }
       switch(l.k){
         case "base": {
           const t = triple(n,false);
@@ -427,29 +501,47 @@ tbody tr:last-child td{border-bottom:0}
           else { v.base=last; v.heures=HEURES_TP; v.taux=r2(last/HEURES_TP*10000)/10000; v.baseFlat=true; l.use=`${eur(last)} (mensuel)`; if(n.length>=3) v.baseArith=true; }
           break; }
         case "anc": v.anc=last; l.use=eur(last); break;
+        case "ancc": { const a = signed(l,/$^/); v.ancCompl=a; add("primes",a); l.use="+ "+eur(a)+" (hors contrôle)"; break; }
         case "hs": {
           const t = triple(n,false);
           if(t){ add("hs",t.amt); v.hsRate=t.rate; v.hsH=(v.hsH||0)+t.base; const mj=l.L.match(/\b(25|50|10|20)\s*%?/); if(mj) v.hsMaj=+mj[1]; l.use=`${fr(t.base)} h × ${fr(t.rate)} € = ${eur(t.amt)}`; }
           else { add("hs",last); l.use=eur(last); }
           break; }
-        case "prime": add("primes",last); l.use="+ "+eur(last); break;
-        case "absence": add("primes",-last); l.use="− "+eur(last); break;
+        case "prime": case "absence": case "ijb": {
+          const a = signed(l, /^(absence|retenue|conges payes pris|conge sans solde|ijss|[ijl1]{1,2}ss|ajustement)/);
+          add("primes",a); l.use=(a<0?"− ":"+ ")+eur(Math.abs(a));
+          if(l.k==="ijb") v.ijb = Math.abs(a);
+          // Heures d'absence (hors congés payés et IJSS) : la prime d'ancienneté est versée au prorata des heures travaillées
+          if(l.k==="absence" && !/conges payes|ijss/.test(l.L)){
+            const hb = l.cells && l.cells.base.length ? Math.abs(l.cells.base[0]) : (()=>{ const t=triple(n,false); return t?Math.abs(t.base):0; })();
+            if(hb>0 && hb<=200) v.hAbs = r2((v.hAbs||0)+hb);
+          }
+          break; }
         case "brut": v.brut=n[0]; l.use=eur(n[0]); break;
         case "totalCot": v.totalCot=n[0]; l.use=eur(n[0]); break;
         case "netAvant": v.netAvant=last; l.use=eur(last); break;
         case "netImposable": v.netImposable=n[0]; l.use=eur(n[0]); break;
         case "netPayer": v.netPayer=last; l.use=eur(last); break;
+        case "ijn": { const a = Math.abs(last); v.ijn=a; add("horsBrut",a); l.use="+ "+eur(a)+" au net"; break; }
         case "pas": {
           const t = triple(n);
           if(t){ v.tauxPas=t.rate; v.pas=t.amt; if(v.netImposable==null) v.pasBase=t.base; l.use=`${eur(t.base)} × ${pct(t.rate)} = ${eur(t.amt)}`; }
+          else if(n.length>=3 && n[1]===0){ v.tauxPas=0; v.pas=last; v.pasBase=n[0]; l.use=`${eur(n[0])} × 0 % = ${eur(last)}`; }
           else { v.pas=last; l.use=eur(last); }
           break; }
         case "after": {
           const neg = /titre|ticket|acompte|avance|saisie|opposition/.test(l.L);
           const t = triple(n,false); const a = t ? t.amt : last;
-          add("apres", neg ? -a : a); l.use=(neg?"− ":"+ ")+eur(a); break; }
+          if(horsZone(i)){ const sg = neg ? -a : a; add("horsBrut",sg); l.use=(sg<0?"− ":"+ ")+eur(Math.abs(sg))+" au net"; }
+          else { add("apres", neg ? -a : a); l.use=(neg?"− ":"+ ")+eur(a); }
+          break; }
         case "reduc": { const t=triple(n); const a=t?t.amt:last; add("reduc",a); l.use="− "+eur(a); break; }
         case "mut": {
+          // Colonnes connues : part salariale à gauche, part employeur dans « charges patronales »
+          if(l.nP){
+            let sal = 0; if(n.length){ const t = triple(n); sal = t ? t.amt : last; add("mut",sal); }
+            let pat = 0; if(l.nP.length){ const tp = triple(l.nP); pat = tp ? tp.amt : l.nP[l.nP.length-1]; add("mutPat",pat); }
+            l.use = [sal?eur(sal)+" salarié":"", pat?eur(pat)+" employeur":""].filter(Boolean).join(" · "); break; }
           const t = triple(n);
           if(t){ add("mut",t.amt); const p=triple(n,true,t.k); if(p && p.base===t.base) add("mutPat",p.amt); else if(n[t.k+1]!=null && n[t.k+2]!=null){ const q=triple([t.base,...n.slice(t.k+1)]); if(q) add("mutPat",q.amt); } l.use=`${eur(t.amt)} salarié${v.mutPat?" · "+eur(v.mutPat)+" employeur":""}`; }
           else { add("mut",n[0]); if(n.length>1) add("mutPat",n[1]); l.use=`${eur(n[0])} salarié${n.length>1?" · "+eur(n[1])+" employeur":""}`; }
@@ -478,7 +570,7 @@ tbody tr:last-child td{border-bottom:0}
   const sel = $("mois");
   MOIS.forEach((m,i)=>{const o=document.createElement("option");o.value=i;o.textContent=m+" 2026";sel.appendChild(o)});
   CLASSES.forEach(([c,smh],i)=>{const o=document.createElement("option");o.value=i;o.textContent=`${c} · ${smh.toLocaleString("fr-FR")} €/an${i>=10?" · cadre":""}`;$("classe").appendChild(o)});
-  const TEXT_FIELDS = ["taux","heures","primeAncLu","hsMontant","primes","brutLu","mutuelle","mutuellePat","totalCotLu","netAvantLu","netImposableLu","tauxPas","pasLu","apresNet","netPayerLu","point","anc"];
+  const TEXT_FIELDS = ["taux","heures","primeAncLu","hsMontant","primes","brutLu","mutuelle","mutuellePat","totalCotLu","netAvantLu","netImposableLu","tauxPas","pasLu","apresNet","netPayerLu","horsBrut","point","anc"];
   const state = {parsed:null};
 
   function syncMetal(){
@@ -505,7 +597,7 @@ tbody tr:last-child td{border-bottom:0}
     setF("primeAncLu",v.anc); setF("hsMontant",v.hs); setF("primes",v.primes);
     setF("brutLu",v.brut); setF("mutuelle",v.mut); setF("mutuellePat",v.mutPat);
     setF("totalCotLu",v.totalCot); setF("netAvantLu",v.netAvant); setF("netImposableLu",v.netImposable ?? v.pasBase);
-    setF("tauxPas",v.tauxPas); setF("pasLu",v.pas); setF("apresNet",v.apres); setF("netPayerLu",v.netPayer);
+    setF("tauxPas",v.tauxPas); setF("pasLu",v.pas); setF("apresNet",v.apres); setF("horsBrut",v.horsBrut); setF("netPayerLu",v.netPayer);
     syncMetal();
     if(h.classe!=null) $("statut").value = h.classe>=10 ? "c" : "nc";
   }
@@ -530,14 +622,14 @@ tbody tr:last-child td{border-bottom:0}
     const mois=+sel.value, cadre=$("statut").value==="c", alsace=$("alsace").checked, metal=$("ccn").value==="metal";
     const g = id => num($(id).value);
     const taux=g("taux"), heures=g("heures"), primes=g("primes")||0, hs=g("hsMontant")||0, anc=g("primeAncLu")||0, brutLu=g("brutLu");
-    const mutuelle=g("mutuelle")||0, mutPat=g("mutuellePat")||0, totalCotLu=g("totalCotLu");
+    const mutuelle=g("mutuelle")||0, mutPat=g("mutuellePat")||0, totalCotLu=g("totalCotLu"), hb=g("horsBrut")||0;
     const netAvantLu=g("netAvantLu"), netImpLu=g("netImposableLu"), tauxPas=g("tauxPas"), pasLu=g("pasLu"), apres=g("apresNet")||0, netPayerLu=g("netPayerLu");
     const smic = SMIC(mois); const V = [];
     const P0 = state.parsed;
     if(P0 && state.source==="photo") V.push(["info","Texte lu sur photo","Une alerte peut venir d'un chiffre mal lu.","Comparez-la avec le bulletin avant d'en parler à l'employeur."]);
 
     if(taux==null || heures==null){
-      $("score").innerHTML=""; $("lineBox").hidden=true;
+      $("score").innerHTML=""; $("summary").hidden=true; $("lineBox").hidden=true;
       $("verdicts").innerHTML = '<div class="v info"><span class="pill">À remplir</span><div><strong>Collez le texte du bulletin ou indiquez le taux horaire et les heures.</strong><p>Ils figurent sur la ligne « Salaire de base ».</p></div></div>';
       $("lines").innerHTML=""; $("compare").innerHTML=""; renderTodo(cadre,mois,metal); return;
     }
@@ -578,8 +670,9 @@ tbody tr:last-child td{border-bottom:0}
     addL("CSG / CRDS","CRDS",ass,0.50);
     const totCot = r2(L.reduce((s,l)=>s+l.amt,0));
     const csgNd = r2(L.filter(l=>l.name==="CSG non déductible"||l.name==="CRDS").reduce((s,l)=>s+l.amt,0));
-    const netAvant = r2(B - totCot - mutuelle);
-    const netImposable = r2(netAvant + csgNd + mutPat);
+    const netAvant = r2(B - totCot - mutuelle + hb);
+    const reint = (P0 && P0.v.reint!=null) ? P0.v.reint : mutPat;   // part employeur réintégrée dans le net imposable
+    const netImposable = r2(B - totCot - mutuelle + csgNd + reint);
 
     let html="", grp="";
     L.forEach(l=>{ if(l.grp!==grp){grp=l.grp; html+=`<tr class="grp"><td colspan="4">${esc(grp)}</td></tr>`;}
@@ -653,6 +746,11 @@ tbody tr:last-child td{border-bottom:0}
       const smhAn = smhBase*(1+maj/100), smhMens = r2(smhAn/12*ratio), smicAn = smic.taux*1820;
       const assiette = r2(base + primes);
       if(!maj && smhBase < smicAn) V.push(["info",`SMH ${cl} sous le SMIC`,`Le minimum annuel de la classe ${cl} (${eur(smhBase)}) est inférieur au SMIC annuel (${eur(r2(smicAn))}).`,"C'est le SMIC qui s'applique."]);
+      else if(!maj){
+        const smhH = smhAn/1820;
+        if(taux + 0.005 < smhH) V.push(["bad",`Sous le minimum ${cl}`,`Taux horaire ${eur(taux)}, pour un minimum conventionnel de ${eur(r2(smhH))} de l'heure (${eur(r2(smhAn))} par an pour 35 h).`,"Hors prime d'ancienneté et heures sup. Le minimum s'apprécie sur le taux de base, pas sur le net."]);
+        else V.push(["ok",`Minimum ${cl} respecté`,`Taux horaire ${eur(taux)} pour un minimum conventionnel de ${eur(r2(smhH))} de l'heure.`,""]);
+      }
       else if(assiette + 1 < smhMens) V.push(["bad",`Sous le minimum ${cl}`,`Base et primes : ${eur(assiette)} par mois, pour un SMH mensualisé de ${eur(smhMens)} (${eur(r2(smhAn))}/an).`,"Le SMH s'apprécie sur l'année : un 13e mois peut combler l'écart. Hors prime d'ancienneté et heures sup."]);
       else V.push(["ok",`Minimum ${cl} respecté`,`${eur(assiette)} par mois pour un SMH mensualisé de ${eur(smhMens)}.`,""]);
 
@@ -667,17 +765,28 @@ tbody tr:last-child td{border-bottom:0}
       else if(ans0<3){ if(anc) V.push(["info","Prime d'ancienneté versée avant 3 ans","La convention ne l'impose qu'à partir de 3 ans : c'est plus favorable pour vous.",""]); }
       else if(point==null) V.push(["warn","Valeur du point manquante","Saisissez la valeur du point de votre territoire pour contrôler la prime d'ancienneté.",""]);
       else {
-        const ans=Math.min(ans0,15), att=r2(point*tauxAnc*ans*ratio*(maj===30?1.3:1));
-        state.ancAtt = {att, label:`Prime d'ancienneté (${cl}, ${ans} ans)`};
+        const ans=Math.min(ans0,15), attU=r2(point*tauxAnc*ans*ratio*(maj===30?1.3:1));
+        // Absences non payées : la prime suit les heures réellement travaillées
+        const hAbs = P0 && P0.v.hAbs ? P0.v.hAbs : 0, attP = r2(attU*Math.max(0,(heures-hAbs)/heures));
+        let att = attU, lab = `Prime d'ancienneté (${cl}, ${ans} ans)`;
+        if(hAbs>0 && anc && Math.abs(anc-attP) < Math.abs(anc-attU)){ att=attP; lab += `, au prorata de ${fr(heures-hAbs)} h travaillées sur ${fr(heures)} h`; }
+        state.ancAtt = {att, label:lab};
         if(!anc) V.push(["bad","Prime d'ancienneté absente",`Environ ${eur(att)} sont dus : ${fr(point)} € × ${fr(tauxAnc)} % × 100 × ${ans} ans.`,"Elle doit figurer sur une ligne distincte du bulletin."]);
       }
     }
 
+    if(P0 && P0.v.ancCompl) V.push(["info","Complément de prime d'ancienneté",`${eur(P0.v.ancCompl)} versés en plus de la prime. Cette ligne n'existe pas dans la convention : demandez à l'employeur sa base de calcul.`,""]);
+    if(P0 && P0.v.ijb && P0.v.ijn){
+      const att = r2(P0.v.ijb*0.933), d = r2(P0.v.ijn-att);
+      V.push(Math.abs(d)<=0.05 ? ["ok","IJSS nettes conformes",`${eur(P0.v.ijb)} d'IJSS brutes moins 6,70 % de CSG et CRDS font ${eur(att)}.`,""]
+        : ["bad","IJSS nettes : écart",`Attendu ${eur(att)}, lu ${eur(P0.v.ijn)}.`,"Les IJSS maladie supportent 6,70 % de CSG/CRDS (6,20 % + 0,50 %)."]);
+    }
+
     // --- Calculs du bulletin
-    const rows=[]; const cls=(d,ref)=>{const a=Math.abs(d); if(a<=1) return "ok"; if(a<=Math.max(5,Math.abs(ref)*0.01)) return "warn"; return "bad";};
-    const cmp=(label,att,lu)=>{
+    const rows=[]; const cls=(d,ref,tol)=>{const a=Math.abs(d); if(a<=(tol||1)) return "ok"; if(a<=Math.max(5,Math.abs(ref)*0.01)) return "warn"; return "bad";};
+    const cmp=(label,att,lu,tol)=>{
       if(att==null||lu==null){ rows.push(`<tr><td>${esc(label)}</td><td class="num">${att!=null?eur(att):"—"}</td><td class="num">${lu!=null?eur(lu):"—"}</td><td class="num">non lu</td></tr>`); return null; }
-      const d=r2(lu-att), c=cls(d,att);
+      const d=r2(lu-att), c=cls(d,att,tol);
       rows.push(`<tr><td>${esc(label)}</td><td class="num">${eur(att)}</td><td class="num">${eur(lu)}</td><td class="num ecart-${c}">${d>0?"+":""}${eur(d)}</td></tr>`);
       return {d,c};
     };
@@ -695,9 +804,9 @@ tbody tr:last-child td{border-bottom:0}
       const somme = r2(P0.cot.reduce((s,c)=>s+(c.amt||0),0) + (P0.v.mut||0) - (P0.v.reduc||0));
       cTot = cmp("Total cotisations = somme des lignes", somme, totalCotLu);
     }
-    if(brutLu!=null && totalCotLu!=null && netAvantLu!=null) cNetInt = cmp("Net avant impôt = brut − cotisations", r2(brutLu-totalCotLu), netAvantLu);
+    if(brutLu!=null && totalCotLu!=null && netAvantLu!=null) cNetInt = cmp("Net avant impôt = brut − cotisations"+(hb?" + ajouts":""), r2(brutLu-totalCotLu+hb), netAvantLu);
     const cNet = cmp("Net avant impôt recalculé (barèmes)", netAvant, netAvantLu);
-    const cImp = netImpLu!=null ? cmp("Net imposable recalculé", netImposable, netImpLu) : null;
+    const cImp = netImpLu!=null ? cmp("Net imposable recalculé (indicatif)", netImposable, netImpLu, Math.max(5, Math.abs(netImpLu)*0.02)) : null;
     const pasBase = netImpLu!=null ? netImpLu : netImposable;
     const pasAtt = tauxPas!=null ? r2(pasBase*tauxPas/100) : null;
     const cPas = tauxPas!=null ? cmp("Impôt = net imposable × taux", pasAtt, pasLu) : null;
@@ -719,6 +828,10 @@ tbody tr:last-child td{border-bottom:0}
     V.sort((a,b)=>SEV[a[0]]-SEV[b[0]]);
     const count = k => V.filter(x=>x[0]===k).length;
     $("score").innerHTML = [["bad","alerte"],["warn","à vérifier"],["ok","conforme"]].map(([k,l])=>{const n=count(k); return n?`<span class="chip ${k}">${n} ${l}${n>1&&k!=="warn"?"s":""}</span>`:"";}).join("");
+    const nBadV = count("bad"), nWarnV = count("warn");
+    const sm = $("summary"); sm.hidden = false; sm.className = "summary " + (nBadV ? "bad" : nWarnV ? "warn" : "ok");
+    const tBrut = brutLu!=null ? brutLu : brut, tRet = totalCotLu!=null ? totalCotLu : r2(totCot+mutuelle), tNet = netPayerLu!=null ? netPayerLu : (netAvantLu!=null ? netAvantLu : netAvant);
+    sm.innerHTML = `<div class="head"><span class="big">${nBadV ? `${nBadV} anomalie${nBadV>1?"s":""} détectée${nBadV>1?"s":""}` : nWarnV ? `${nWarnV} point${nWarnV>1?"s":""} à vérifier` : "Aucune anomalie détectée"}</span><span class="sub">${nBadV ? "Taux, assiettes ou calculs en écart : le détail est juste en dessous." : nWarnV ? "Petits écarts ou lignes mal lues : vérifiez-les avant de conclure." : "Taux, assiettes et totaux cohérents avec les barèmes 2026."}</span></div><div class="tiles"><div class="tile"><small>Brut</small><b>${eur(tBrut)}</b></div><div class="tile"><small>Retenues</small><b>${eur(tRet)}</b></div><div class="tile"><small>Net payé</small><b>${eur(tNet)}</b></div></div>`;
     $("verdicts").innerHTML = V.map(([k,t,a,b])=>`<div class="v ${k}"><span class="pill">${k==="ok"?"OK":k==="warn"?"À vérifier":k==="bad"?"Alerte":"Info"}</span><div><strong>${esc(t)}</strong><p>${esc(a)}${b?" "+esc(b):""}</p></div></div>`).join("");
     renderTodo(cadre,mois,metal);
   }
@@ -803,7 +916,54 @@ NET PAYÉ EN EUROS 1 526,14`;
       if(r && Math.abs(l.yy - r.yy) < 0.55*hMed){ r.items.push(l); r.yy = r.items.reduce((s,x)=>s+x.yy,0)/r.items.length; }
       else rows.push({yy:l.yy, items:[l]});
     }
-    return rows.map(r=>r.items.sort((p,q)=>p.x0-q.x0).map(x=>x.t).join("   ")).join("\n");
+    rows.forEach(r=>r.items.sort((p,q)=>p.x0-q.x0));
+    return tabulate(rows, hMed);
+  }
+
+  // Tableau de bulletin (Base, Taux, À déduire, À payer, Charges patronales) : chaque mot est rangé dans sa colonne
+  // d'après sa position sous l'en-tête. La ligne « Colonnes » dit au moteur de lecture ce que contient chaque cellule.
+  function tabulate(rows, hMed){
+    const wordsOf = r => r.items.flatMap(it=>{
+      const out=[], re=/\S+/g, len=Math.max(1,it.t.length); let m;
+      while((m=re.exec(it.t))){ const a=it.x0+(m.index/len)*(it.x1-it.x0), b=it.x0+((m.index+m[0].length)/len)*(it.x1-it.x0); out.push({t:m[0],x0:a,x1:b,cx:(a+b)/2}); }
+      return out; });
+    const plain = r => r.items.map(x=>x.t).join("   ");
+    const KEY = [["base",/^(base|assiette)$/],["tp",null],["taux",/^taux$/],["ded",/^(deduire|deduction|deductions|retenues?|salariales?|salarie)$/],["pay",/^(payer|gains?)$/],["pat",/^(patronales?|patronal|employeur)$/]];
+    const CONN = /^(a|à|charges|part|montant|cotisations?|retenues?)$/i;
+    let hdr = -1, cols = null, label0 = 0;
+    for(let i=0;i<rows.length && hdr<0;i++){
+      const W = wordsOf(rows[i]); const found = [];
+      W.forEach((w,j)=>{
+        const t = w.t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/gi,"").toLowerCase(); let type=null;
+        if(/^(base|assiette)$/.test(t)) type="base";
+        else if(t==="taux"){ const nx=(W[j+1]?W[j+1].t:"").toLowerCase(); type = /^(pat|empl)/.test(nx) ? "tp" : "taux"; }
+        else if(/^(deduire|deduction|deductions|retenues?|salariales?|salarie)$/.test(t)) type="ded";
+        else if(/^(payer|gains?)$/.test(t)) type="pay";
+        else if(/^(patronales?|patronal|employeur)$/.test(t)) type="pat";
+        if(type){ let x0=w.x0; const pv=W[j-1]; if(pv && CONN.test(pv.t) && w.x0-pv.x1 < 2.5*hMed && type!=="taux" && type!=="base") x0=pv.x0; found.push({type,x0,x1:w.x1,j}); }
+      });
+      const types = found.map(f=>f.type);
+      if(types.includes("base") && types.length>=3 && (types.includes("ded")||types.includes("pay")||types.includes("pat"))){
+        // un mot « salariales » ou « payer » collé à « Taux » ne crée pas de colonne en double
+        cols = found.filter((f,k)=>!(f.type==="ded" && found[k-1] && found[k-1].type==="taux" && f.j===found[k-1].j+1));
+        hdr = i; const first = cols[0]; const left = W.filter(w=>w.x1 < first.x0-2);
+        label0 = left.length ? (left[left.length-1].x1 + first.x0)/2 : first.x0 - 2.5*(first.x1-first.x0);
+      }
+    }
+    if(hdr<0) return rows.map(plain).join("\n");
+    cols.sort((a,b)=>a.x0-b.x0);
+    const bounds = cols.slice(0,-1).map((c,k)=>(c.x1+cols[k+1].x0)/2);
+    const zone = cx => { if(cx<label0) return 0; let z=1; while(z-1<bounds.length && cx>=bounds[z-1]) z++; return z; };
+    const STOP = /heures.{0,12}suppl|plafond s|^(mensuel|annuel)\b/i;
+    const out = ["Colonnes\t"+cols.map(c=>c.type).join("\t")];
+    rows.forEach((r,i)=>{
+      if(i<=hdr || STOP.test(plain(r).replace(/\s+/g," ").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,""))){ if(i>hdr) hdr = Infinity; out.push(plain(r)); return; }
+      if(hdr===Infinity){ out.push(plain(r)); return; }
+      const cells = Array(cols.length+1).fill("");
+      wordsOf(r).forEach(w=>{ const z=zone(w.cx); cells[z] = cells[z] ? cells[z]+" "+w.t : w.t; });
+      out.push(cells.join("\t"));
+    });
+    return out.join("\n");
   }
 
   // L'application Android appelle ces fonctions après la lecture des photos par ML Kit
@@ -816,7 +976,7 @@ NET PAYÉ EN EUROS 1 526,14`;
       const lus = state.parsed ? state.parsed.lines.filter(l=>l.k && l.k!=="header").length : 0;
       if(lus < 5){ setProg(1,"Peu de lignes reconnues : la photo est peut-être floue, sombre ou mal cadrée. Reprenez-la puis relisez."); $("progTxt").className="err"; }
       else setProg(1, `Lecture terminée (${(pages||[]).length} photo${pages.length>1?"s":""}). Vérifiez les valeurs à l'étape 2.`);
-      $("status").scrollIntoView({block:"center"});
+      $("t3").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"start"});
     }catch(e){ setProg(1,"La lecture a échoué. Collez le texte du bulletin à la main."); $("progTxt").className="err"; }
   };
   window.onNativeOcrStatus = function(msg){ setProg(null, msg); };
@@ -829,11 +989,12 @@ NET PAYÉ EN EUROS 1 526,14`;
   if(NATIVE){
     const go = (e, fn) => { e.preventDefault(); setProg(0.05, "Ouverture…"); try{ window.AndroidPaie[fn](); }catch(err){ setProg(null,"Impossible d'ouvrir l'appareil photo."); } };
     document.querySelector('label[for="cam"]').addEventListener("click", e=>go(e,"takePhoto"));
-    document.querySelector('label[for="gal"]').addEventListener("click", e=>go(e,"pickPhotos"));
+    document.querySelector('label[for="gal"]').addEventListener("click", e=>go(e,"pickFiles"));
+    document.querySelector('label[for="gal"]').textContent = "Joindre un PDF ou des photos";
   }
   if(APP || NATIVE){
     $("photoBox").hidden = false; $("liveTextTip").hidden = true;
-    document.querySelector(".lede").textContent = "Photographiez votre bulletin. L'application lit chaque ligne sur le téléphone, vous laisse corriger ce qu'elle a lu, puis contrôle les taux, les assiettes et chaque calcul.";
+    document.querySelector(".lede").textContent = "Photographiez votre bulletin ou joignez-le en PDF. L'application lit chaque ligne sur le téléphone, vous laisse corriger ce qu'elle a lu, puis contrôle les taux, les assiettes et chaque calcul.";
     $("sampleNote").textContent = "Exemple fictif : bulletin de métallurgie du Loiret avec deux erreurs volontaires. Prenez votre bulletin en photo pour le remplacer.";
     document.querySelector("#t1").lastChild.textContent = "Photo du bulletin";
   }
